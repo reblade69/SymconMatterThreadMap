@@ -33,6 +33,8 @@ Kachel-Visualisierung zeigt – angelehnt an die Netzwerkkarte von Zigbee2MQTT.
 8. [PHP-Befehlsreferenz](#php-befehlsreferenz)
 9. [Tests](#tests)
 10. [Änderungshistorie](#änderungshistorie)
+11. [Entstehung](#entstehung)
+12. [Haftungsausschluss](#haftungsausschluss)
 
 ## Funktionsumfang
 
@@ -142,3 +144,23 @@ php tests/ModuleTest.php                                            # Modul gege
 ### 0.1
 - Hinweis: Live-Daten aus Symcon Matter warten auf eine Lesefunktion von Symcon (siehe Status oben).
 - Erste Version: Kachel mit Netzwerkkarte, Datenquellen Symcon Matter, OpenThread Border Router und Demo.
+
+## Entstehung
+
+Dieses Modul wurde von Reblade gemeinsam mit **Claude** (KI-Assistent von Anthropic) entwickelt.
+Konzept, Tests auf dem eigenen System und Freigabe liegen bei Reblade; große Teile des Codes und der
+Dokumentation hat Claude geschrieben.
+
+## Haftungsausschluss
+
+Die Nutzung dieses Moduls erfolgt **auf eigene Gefahr**. Die Software wird „wie besehen“ (*as is*)
+bereitgestellt, **ohne jede Gewährleistung oder Garantie**, weder ausdrücklich noch stillschweigend,
+insbesondere nicht für Funktionsfähigkeit, Fehlerfreiheit oder Eignung für einen bestimmten Zweck.
+
+Soweit gesetzlich zulässig, übernehmen die Autoren **keine Haftung** für Schäden jeglicher Art, die
+aus der Nutzung oder Nichtnutzung des Moduls entstehen – etwa Abstürze, Fehlfunktionen oder
+Datenverlust in IP-Symcon, Störungen von Geräten oder des Matter-/Thread-Netzes. Bitte vor der
+Installation ein Backup der Symcon-Installation anlegen.
+
+Dies ist kein offizielles Produkt der Symcon GmbH, von Anthropic oder eines Geräteherstellers.
+Alle genannten Marken gehören ihren jeweiligen Inhabern.

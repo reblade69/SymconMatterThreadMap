@@ -33,6 +33,8 @@ tile visualization – modelled on the network map of Zigbee2MQTT.
 8. [PHP command reference](#php-command-reference)
 9. [Tests](#tests)
 10. [Changelog](#changelog)
+11. [Origin](#origin)
+12. [Disclaimer](#disclaimer)
 
 ## Features
 
@@ -142,3 +144,23 @@ php tests/ModuleTest.php                                            # module aga
 ### 0.1
 - Note: live data from Symcon Matter is waiting for a read function from Symcon (see status above).
 - First version: tile with network map, data sources Symcon Matter, OpenThread Border Router and demo.
+
+## Origin
+
+This module was developed by Reblade together with **Claude** (AI assistant by Anthropic).
+Concept, testing on a real system and release are Reblade's; large parts of the code and documentation
+were written by Claude.
+
+## Disclaimer
+
+Use this module **at your own risk**. The software is provided "as is", **without warranty of any
+kind**, express or implied, including but not limited to the warranties of merchantability, fitness
+for a particular purpose and non-infringement.
+
+To the extent permitted by law, the authors accept **no liability** for any damage arising from the
+use of, or inability to use, this module – such as crashes, malfunctions or data loss in IP-Symcon, or
+disruptions of devices or the Matter/Thread network. Please back up your Symcon installation before
+installing.
+
+This is not an official product of Symcon GmbH, Anthropic or any device manufacturer. All trademarks
+belong to their respective owners.
