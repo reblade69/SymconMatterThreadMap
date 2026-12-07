@@ -1,0 +1,184 @@
+{
+  "elements": [
+    {
+      "type": "Select",
+      "name": "Source",
+      "caption": "Data source",
+      "options": [
+        {
+          "caption": "Symcon Matter (Thread diagnostics of the devices)",
+          "value": 0
+        },
+        {
+          "caption": "OpenThread Border Router (REST API)",
+          "value": 1
+        },
+        {
+          "caption": "OTBR topology + Symcon Matter names",
+          "value": 2
+        },
+        {
+          "caption": "Demo data",
+          "value": 9
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Symcon Matter",
+      "expanded": true,
+      "items": [
+        {
+          "type": "Label",
+          "name": "ReaderStatus",
+          "caption": ""
+        },
+        {
+          "type": "ValidationTextBox",
+          "name": "ReadTemplate",
+          "caption": "Read function (empty = detect)",
+          "width": "700px"
+        },
+        {
+          "type": "Label",
+          "italic": true,
+          "caption": "Placeholders: {controller} {instance} {node} {endpoint} {cluster} {attribute}, e.g. MATTER_ReadAttribute({controller}, {node}, {endpoint}, {cluster}, {attribute})"
+        },
+        {
+          "type": "SelectInstance",
+          "name": "ConfiguratorID",
+          "caption": "Matter configurator (empty = all)",
+          "validModules": [
+            "{6740C65A-8DBA-E62B-25CE-52C855225B70}"
+          ]
+        },
+        {
+          "type": "CheckBox",
+          "name": "QuerySleepy",
+          "caption": "Also query sleeping devices (ICD) – costs battery"
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "OpenThread Border Router",
+      "items": [
+        {
+          "type": "ValidationTextBox",
+          "name": "OtbrUrl",
+          "caption": "REST address, e.g. http://192.168.1.20:8081",
+          "width": "400px"
+        }
+      ]
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "UpdateInterval",
+      "caption": "Update interval",
+      "suffix": "min (0 = manual)",
+      "minimum": 0
+    },
+    {
+      "type": "List",
+      "name": "Aliases",
+      "caption": "Names for foreign Thread nodes (e.g. HomePod, DIRIGERA)",
+      "add": true,
+      "delete": true,
+      "rowCount": 5,
+      "columns": [
+        {
+          "caption": "Extended address",
+          "name": "Address",
+          "width": "220px",
+          "add": "",
+          "edit": {
+            "type": "ValidationTextBox"
+          }
+        },
+        {
+          "caption": "Name",
+          "name": "Name",
+          "width": "auto",
+          "add": "",
+          "edit": {
+            "type": "ValidationTextBox"
+          }
+        },
+        {
+          "caption": "Border router",
+          "name": "BorderRouter",
+          "width": "120px",
+          "add": false,
+          "edit": {
+            "type": "CheckBox"
+          }
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "type": "RowLayout",
+      "items": [
+        {
+          "type": "Button",
+          "caption": "Update map now",
+          "onClick": "MTM_UpdateMap($id);"
+        },
+        {
+          "type": "Button",
+          "caption": "Show Matter functions",
+          "onClick": "IPS_RequestAction($id, 'ShowFunctions', 0);"
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "TestNode",
+          "caption": "Node ID",
+          "value": 0,
+          "minimum": 0
+        },
+        {
+          "type": "Button",
+          "caption": "Test read",
+          "onClick": "IPS_RequestAction($id, 'TestRead', $TestNode);"
+        }
+      ]
+    },
+    {
+      "type": "PopupAlert",
+      "name": "InfoPopup",
+      "visible": false,
+      "popup": {
+        "items": [
+          {
+            "type": "Label",
+            "name": "InfoText",
+            "caption": ""
+          }
+        ]
+      }
+    }
+  ],
+  "status": [
+    {
+      "code": 102,
+      "icon": "active",
+      "caption": "Active"
+    },
+    {
+      "code": 201,
+      "icon": "error",
+      "caption": "No Matter read function found"
+    },
+    {
+      "code": 202,
+      "icon": "error",
+      "caption": "No Matter devices found"
+    },
+    {
+      "code": 203,
+      "icon": "error",
+      "caption": "OpenThread Border Router not reachable"
+    }
+  ]
+}

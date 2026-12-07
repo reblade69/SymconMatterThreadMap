@@ -1,0 +1,28 @@
+{
+  "translations": {
+    "de": {
+      "Data source": "Datenquelle",
+      "Symcon Matter (Thread diagnostics of the devices)": "Symcon Matter (Thread-Diagnose der Geräte)",
+      "OpenThread Border Router (REST API)": "OpenThread Border Router (REST-API)",
+      "OTBR topology + Symcon Matter names": "OTBR-Topologie + Namen aus Symcon Matter",
+      "Demo data": "Demo-Daten",
+      "Read function (empty = detect)": "Lesefunktion (leer = automatisch erkennen)",
+      "Placeholders: {controller} {instance} {node} {endpoint} {cluster} {attribute}, e.g. MATTER_ReadAttribute({controller}, {node}, {endpoint}, {cluster}, {attribute})": "Platzhalter: {controller} {instance} {node} {endpoint} {cluster} {attribute}, z. B. MATTER_ReadAttribute({controller}, {node}, {endpoint}, {cluster}, {attribute})",
+      "Matter configurator (empty = all)": "Matter Konfigurator (leer = alle)",
+      "Also query sleeping devices (ICD) – costs battery": "Auch schlafende Geräte (ICD) abfragen – kostet Batterie",
+      "REST address, e.g. http://192.168.1.20:8081": "REST-Adresse, z. B. http://192.168.1.20:8081",
+      "Update interval": "Aktualisierungsintervall",
+      "min (0 = manual)": "min (0 = manuell)",
+      "Names for foreign Thread nodes (e.g. HomePod, DIRIGERA)": "Namen für fremde Thread-Knoten (z. B. HomePod, DIRIGERA)",
+      "Extended address": "Extended Address",
+      "Border router": "Border Router",
+      "Update map now": "Karte jetzt aktualisieren",
+      "Show Matter functions": "Matter-Funktionen anzeigen",
+      "Test read": "Lesen testen",
+      "Active": "Aktiv",
+      "No Matter read function found": "Keine Matter-Lesefunktion gefunden",
+      "No Matter devices found": "Keine Matter-Geräte gefunden",
+      "OpenThread Border Router not reachable": "OpenThread Border Router nicht erreichbar"
+    }
+  }
+}

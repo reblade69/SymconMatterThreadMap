@@ -1,0 +1,14 @@
+{
+    "id": "{0C875842-5F50-417F-92C3-07DEF73E0D1C}",
+    "name": "Matter Thread Map",
+    "type": 3,
+    "vendor": "",
+    "aliases": [
+        "Thread-Netzwerkkarte"
+    ],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "MTM",
+    "url": "https://github.com/reblade69/SymconMatterThreadMap/blob/main/README.md"
+}

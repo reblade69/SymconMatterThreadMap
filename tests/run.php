@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+error_reporting(E_ALL);
+set_error_handler(static function (int $n, string $t, string $f, int $l): bool { throw new ErrorException($t, 0, $n, $f, $l); });
+foreach (['MatterValue', 'TopologyBuilder', 'Ingest', 'MatterAccess', 'DemoData'] as $c) require_once __DIR__ . '/../MatterThreadMap/libs/' . $c . '.php';
+$fails = 0; $total = 0;
+function check(bool $ok, string $name): void { global $fails, $total; $total++; if (!$ok) { $fails++; echo "FEHLER: $name\n"; } }
+
+// MatterValue
+check(MatterValue::extAddress(base64_encode(hex2bin('5E7A000000000011'))) === '5E7A000000000011', 'base64');
+check(MatterValue::extAddress(-1) === 'FFFFFFFFFFFFFFFF', 'negative int');
+check(MatterValue::extAddress('18446744073709551615') === 'FFFFFFFFFFFFFFFF', 'dec string');
+check(MatterValue::extAddress('0x5e7a000000000011') === '5E7A000000000011', '0x hex');
+check(MatterValue::structList('{"value":[{"extAddress":1,"lqi":3,"is_child":true}]}', MatterValue::NEIGHBOR_FIELDS) === [['ExtAddress' => 1, 'LQI' => 3, 'IsChild' => true]], 'structList names');
+check(MatterValue::structList([['0' => 5, '5' => 2]], MatterValue::NEIGHBOR_FIELDS) === [['ExtAddress' => 5, 'LQI' => 2]], 'structList ids');
+check(MatterValue::threadHardwareAddress([[4 => base64_encode(hex2bin('0011223344556677')), 7 => 4]]) === '0011223344556677', 'netif');
+check(MatterValue::hasNoThreadInterface([['Type' => 1, 'HardwareAddress' => 'AAAAAAAA']]), 'wifi only');
+
+// Template
+check(MatterAccess::parseTemplate('MATTER_ReadAttribute({controller}, {node}, 0, 0x35, {attribute})') === ['function' => 'MATTER_ReadAttribute', 'args' => ['{controller}', '{node}', 0, 53, '{attribute}']], 'template');
+check(MatterAccess::parseTemplate('foo(bar)') === null, 'template invalid');
+
+// Configurator fixture
+$form = ['elements' => [['type' => 'Configurator', 'values' => [
+    ['Id' => '6', 'Name' => 'MYGGBETT door/window sensor', 'ProductName' => 'MYGGBETT door/window sensor', 'Subscription' => 'OK (ICD)', 'VendorName' => 'IKEA of Sweden',
+     'create' => ['configuration' => ['EndpointId' => 0, 'NodeId' => 6]], 'id' => '6', 'instanceID' => 23721],
+    ['Id' => '6.1', 'Name' => 'Kontakt Sensor', 'id' => '6_1', 'instanceID' => 0, 'parent' => '6'],
+]]]];
+$nodes = MatterAccess::nodesFromConfiguratorForm($form);
+check(count($nodes) === 1 && $nodes[0]['nodeId'] === 6 && $nodes[0]['icd'] && $nodes[0]['instanceId'] === 23721, 'configurator nodes ' . json_encode($nodes));
+
+// Demo
+$demo = DemoData::reports();
+$b = new TopologyBuilder($demo['aliases']);
+foreach ($demo['reports'] as $r) Ingest::matterNode($b, $r);
+$snap = $b->build();
+check($snap['stats']['nodes'] === 13, 'demo nodes ' . $snap['stats']['nodes']);
+check($snap['stats']['links'] === 14, 'demo links ' . $snap['stats']['links']);
+$byName = array_column($snap['nodes'], null, 'name');
+check($byName['HomePod Wohnzimmer']['role'] === 'leader' && !empty($byName['HomePod Wohnzimmer']['borderRouter']), 'leader BR');
+check($byName['Fensterkontakt Bad']['role'] === 'sleepy_end_device' && $byName['Fensterkontakt Bad']['rloc'] === '0x5802', 'sed rloc');
+check($byName['Lichtleiste Kinderzimmer']['role'] === 'reed', 'reed');
+$weak = array_values(array_filter($snap['links'], fn($l) => $l['lqi'] === 0));
+check(count($weak) === 1 && $weak[0]['kind'] === 'child', 'weak child link');
+check($snap['network']['panId'] === '0x1A2B' && $snap['network']['name'] === 'MyHome-Thread', 'network');
+
+// OTBR
+$otbr = [
+  ['ExtAddress' => 'aabbccddeeff0001', 'Rloc16' => 0x0400, 'Mode' => ['RxOnWhenIdle' => 1], 'LeaderData' => ['LeaderRouterId' => 1, 'PartitionId' => 9],
+   'Route' => ['RouteData' => [['RouteId' => 1, 'LinkQualityIn' => 0, 'LinkQualityOut' => 0], ['RouteId' => 11, 'LinkQualityIn' => 3, 'LinkQualityOut' => 2]]],
+   'ChildTable' => [['ChildId' => 1, 'Mode' => ['RxOnWhenIdle' => 0]]]],
+  ['ExtAddress' => 'aabbccddeeff0002', 'Rloc16' => 0x2C00, 'Mode' => ['RxOnWhenIdle' => 1], 'Route' => ['RouteData' => [['RouteId' => 1, 'LinkQualityIn' => 2, 'LinkQualityOut' => 3]]]],
+];
+$b = new TopologyBuilder(['AABBCCDDEEFF0001' => ['name' => 'OTBR', 'borderRouter' => true]]);
+Ingest::otbrDiagnostics($b, $otbr);
+// Matter-Bericht des Kindes liefert Namen + Adresse
+Ingest::matterNode($b, ['nodeId' => 5, 'name' => 'Kontakt', 'ext' => '1111222233334444', 'role' => 2, 'neighbors' => [['ExtAddress' => 'AABBCCDDEEFF0001', 'Rloc16' => 0x0400, 'LQI' => 3, 'IsChild' => false]]]);
+$s = $b->build();
+$names = array_column($s['nodes'], 'role', 'name');
+check(($names['OTBR'] ?? null) === 'leader', 'otbr leader ' . json_encode($names));
+check(count($s['links']) === 2 || count($s['links']) === 3, 'otbr links ' . count($s['links']));
+
+// Erkennung einer Lesefunktion über Parameternamen
+function MATTER_ReadAttribute(int $InstanceID, int $NodeID, int $EndpointID, int $ClusterID, int $AttributeID): string {
+    return json_encode(['value' => [$InstanceID, $NodeID, $EndpointID, $ClusterID, $AttributeID]]);
+}
+function MATTER_WriteAttribute(int $InstanceID, int $NodeID, int $ClusterID, int $AttributeID, string $Value): bool { return true; }
+$acc = new MatterAccess('');
+check($acc->available() && $acc->describe() === 'MATTER_ReadAttribute({controller}, {node}, {endpoint}, {cluster}, {attribute})', 'detect ' . $acc->describe());
+check(MatterValue::unwrap($acc->read(['controller' => 1, 'instance' => 2, 'node' => 7], 0, 0x35, 7)) === [1, 7, 0, 53, 7], 'read args');
+$acc2 = new MatterAccess("MATTER_ReadAttribute({instance}, 0, 0, {cluster}, {attribute})");
+check(MatterValue::unwrap($acc2->read(['controller' => 1, 'instance' => 2, 'node' => 7], 0, 0x33, 0)) === [2, 0, 0, 51, 0], 'template read');
+echo json_encode(array_map(fn($n) => [$n['name'], $n['rloc'], $n['role']], $s['nodes'])), "\n";
+echo "$total Prüfungen, $fails Fehler\n";
+exit($fails ? 1 : 0);

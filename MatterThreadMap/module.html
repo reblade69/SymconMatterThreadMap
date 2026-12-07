@@ -1,0 +1,498 @@
+<style>
+  .mtm { --ok: #34a853; --fair: #e2b203; --weak: #f08a24; --bad: #e5484d; --leader: #e8a33d; --router: #3d8bfd;
+         --reed: #19a7a7; --end: #34a853; --sleepy: #7cb342; --unknown: #8a8f98;
+         --line: color-mix(in srgb, currentColor 14%, transparent); --soft: color-mix(in srgb, currentColor 60%, transparent);
+         --panel: color-mix(in srgb, currentColor 6%, transparent);
+         position: relative; width: 100%; height: 100%; min-height: 260px; display: flex; flex-direction: column;
+         font: 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: inherit; overflow: hidden; }
+  .mtm * { box-sizing: border-box; }
+  .mtm [hidden] { display: none !important; }
+  .mtm-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .mtm-title { font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .mtm-meta { color: var(--soft); font-size: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .mtm-meta b { color: inherit; font-weight: 600; }
+  .mtm-spacer { flex: 1; }
+  .mtm-btn { font: inherit; font-size: 12px; color: inherit; background: var(--panel); border: 1px solid var(--line);
+             border-radius: 7px; padding: 4px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .mtm-btn:hover { background: color-mix(in srgb, currentColor 11%, transparent); }
+  .mtm-btn[aria-pressed="false"] { opacity: .5; }
+  .mtm-btn svg { width: 14px; height: 14px; }
+  .mtm-btn.busy svg { animation: mtm-spin 1s linear infinite; }
+  @keyframes mtm-spin { to { transform: rotate(360deg); } }
+  .mtm-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mtm-stage { position: relative; flex: 1; min-height: 0; }
+  .mtm-stage svg.graph { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; }
+  .mtm-stage svg.graph.panning { cursor: grabbing; }
+  .mtm-link { fill: none; stroke-linecap: round; transition: opacity .15s; }
+  .mtm-link.child { stroke-dasharray: 5 4; }
+  .mtm-node { cursor: pointer; transition: opacity .15s; }
+  .mtm-node text { font-size: 11px; fill: currentColor; paint-order: stroke; stroke: var(--mtm-bg, transparent); stroke-width: 3px; }
+  .mtm-node .badge { font-size: 8px; font-weight: 700; fill: #fff; stroke: none; }
+  .mtm-lbl rect { fill: var(--mtm-bg, #fff); opacity: .9; }
+  .mtm-lbl text { font-size: 9.5px; fill: currentColor; }
+  .dim { opacity: .12; }
+  .mtm-legend { position: absolute; left: 8px; bottom: 8px; background: var(--panel); backdrop-filter: blur(6px);
+                border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; font-size: 11px; display: grid;
+                grid-template-columns: auto auto; gap: 3px 14px; }
+  .mtm-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .mtm-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+  .mtm-legend i.l { width: 18px; height: 0; border-radius: 0; border-top: 2px solid; }
+  .mtm-legend i.l.d { border-top-style: dashed; }
+  .mtm-detail { position: absolute; right: 8px; top: 8px; bottom: 8px; width: min(320px, 85%); overflow: auto;
+                background: var(--mtm-bg, #fff); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+                box-shadow: 0 8px 30px rgba(0,0,0,.18); display: none; }
+  .mtm-detail.open { display: block; }
+  .mtm-detail h3 { margin: 0 24px 2px 0; font-size: 15px; }
+  .mtm-detail .sub { color: var(--soft); font-size: 12px; margin-bottom: 10px; }
+  .mtm-detail dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0 0 12px; font-size: 12px; }
+  .mtm-detail dt { color: var(--soft); }
+  .mtm-detail dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-all; }
+  .mtm-detail table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .mtm-detail th { text-align: left; color: var(--soft); font-weight: 500; padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  .mtm-detail td { padding: 4px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .mtm-detail tr.go { cursor: pointer; }
+  .mtm-detail tr.go:hover td { background: var(--panel); }
+  .mtm-close { position: absolute; right: 8px; top: 8px; border: 0; background: none; color: inherit; font-size: 18px; cursor: pointer; opacity: .6; }
+  .q { display: inline-block; min-width: 18px; text-align: center; border-radius: 4px; color: #fff; font-weight: 600; font-size: 11px; padding: 0 4px; }
+  .mtm-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; color: var(--soft); text-align: center; padding: 20px; }
+  .mtm-errors { position: absolute; right: 8px; bottom: 8px; max-width: min(380px, 70%); font-size: 11px; background: color-mix(in srgb, var(--bad) 12%, transparent);
+                border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent); border-radius: 8px; padding: 6px 9px; cursor: pointer; }
+  .mtm-errors ul { margin: 6px 0 0; padding-left: 16px; display: none; max-height: 160px; overflow: auto; }
+  .mtm-errors.open ul { display: block; }
+  .mtm-status { font-size: 12px; color: var(--soft); }
+</style>
+
+<div class="mtm" id="mtm">
+  <div class="mtm-head">
+    <div class="mtm-title" id="mtm-title">Thread-Netzwerk</div>
+    <div class="mtm-meta" id="mtm-meta"></div>
+    <div class="mtm-spacer"></div>
+    <div class="mtm-tools">
+      <button class="mtm-btn" data-toggle="ends" aria-pressed="true" title="Endgeräte ein-/ausblenden">Endgeräte</button>
+      <button class="mtm-btn" data-toggle="labels" aria-pressed="false" title="LQI/RSSI an den Verbindungen">LQI / RSSI</button>
+      <button class="mtm-btn" id="mtm-fit" title="Ansicht einpassen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button class="mtm-btn" id="mtm-refresh" title="Netz neu einlesen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+        <span>Aktualisieren</span>
+      </button>
+    </div>
+  </div>
+  <div class="mtm-stage" id="mtm-stage">
+    <svg class="graph" id="mtm-svg">
+      <g id="mtm-viewport"><g id="mtm-links"></g><g id="mtm-lbls"></g><g id="mtm-nodes"></g></g>
+    </svg>
+    <div class="mtm-legend" id="mtm-legend">
+      <span><i style="background:var(--leader)"></i>Leader</span><span><i class="l" style="border-color:var(--ok)"></i>LQI 3</span>
+      <span><i style="background:var(--router)"></i>Router</span><span><i class="l" style="border-color:var(--fair)"></i>LQI 2</span>
+      <span><i style="background:var(--reed)"></i>REED</span><span><i class="l" style="border-color:var(--weak)"></i>LQI 1</span>
+      <span><i style="background:var(--end)"></i>Endgerät</span><span><i class="l" style="border-color:var(--bad)"></i>LQI 0</span>
+      <span><i style="background:transparent;border:2px dashed var(--sleepy)"></i>Schlafend</span><span><i class="l d" style="border-color:var(--soft)"></i>Eltern–Kind</span>
+    </div>
+    <div class="mtm-errors" id="mtm-errors" hidden></div>
+    <div class="mtm-empty" id="mtm-empty" hidden></div>
+    <aside class="mtm-detail" id="mtm-detail"></aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  const ROLE = {
+    leader: { label: 'Leader', color: 'var(--leader)', r: 17, rank: 5 },
+    router: { label: 'Router', color: 'var(--router)', r: 14, rank: 4 },
+    reed: { label: 'REED (routerfähig)', color: 'var(--reed)', r: 11, rank: 3 },
+    end_device: { label: 'Endgerät', color: 'var(--end)', r: 9, rank: 2 },
+    sleepy_end_device: { label: 'Schlafendes Endgerät', color: 'var(--sleepy)', r: 9, rank: 1 },
+    unknown: { label: 'Unbekannt', color: 'var(--unknown)', r: 8, rank: 0 }
+  };
+  const LQI_COLOR = ['var(--bad)', 'var(--weak)', 'var(--fair)', 'var(--ok)'];
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const svg = $('mtm-svg'), vp = $('mtm-viewport');
+  const state = { data: /*SNAPSHOT*/null, nodes: [], links: [], byId: {}, show: { ends: true, labels: false },
+                  view: { x: 0, y: 0, k: 1 }, selected: null, hover: null, alpha: 0, raf: 0, fitted: false };
+
+  // Hintergrundfarbe der Kachel ermitteln (für Textumrandung und Panels)
+  function detectBackground() {
+    let el = $('mtm');
+    while (el) {
+      const bg = getComputedStyle(el).backgroundColor;
+      if (bg && bg !== 'transparent' && !/rgba\(.+,\s*0\)$/.test(bg)) { $('mtm').style.setProperty('--mtm-bg', bg); return; }
+      el = el.parentElement;
+    }
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    $('mtm').style.setProperty('--mtm-bg', dark ? '#1e1f22' : '#ffffff');
+  }
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const lqiColor = (q) => (q === null || q === undefined ? 'var(--unknown)' : LQI_COLOR[Math.max(0, Math.min(3, q))]);
+  const isRouter = (n) => n.role === 'router' || n.role === 'leader';
+  const ago = (ts) => {
+    if (!ts) return '–';
+    const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
+    if (s < 60) return 'gerade eben';
+    if (s < 3600) return 'vor ' + Math.round(s / 60) + ' min';
+    if (s < 86400) return 'vor ' + Math.round(s / 3600) + ' h';
+    return new Date(ts * 1000).toLocaleString();
+  };
+
+  // ---------- Daten übernehmen ----------
+  function load(data) {
+    const old = state.byId;
+    state.data = data;
+    state.byId = {};
+    state.nodes = (data && data.nodes ? data.nodes : []).map((n) => {
+      const prev = old[n.id];
+      const node = Object.assign({}, n, prev ? { x: prev.x, y: prev.y, fx: prev.fx, fy: prev.fy } : {});
+      node.vx = 0; node.vy = 0;
+      state.byId[n.id] = node;
+      return node;
+    });
+    state.links = (data && data.links ? data.links : []).filter((l) => state.byId[l.source] && state.byId[l.target])
+      .map((l) => Object.assign({}, l, { s: state.byId[l.source], t: state.byId[l.target] }));
+    state.nodes.forEach((n) => { n.degree = 0; });
+    state.links.forEach((l) => { l.s.degree++; l.t.degree++; });
+    seedPositions();
+    renderHeader();
+    renderGraph();
+    renderErrors();
+    if (state.selected && !state.byId[state.selected]) closeDetail(); else if (state.selected) openDetail(state.selected);
+    state.alpha = 1;
+    tick();
+  }
+
+  // Startpositionen: Router auf einem Kreis, Kinder um ihr Elternteil
+  function seedPositions() {
+    const routers = state.nodes.filter(isRouter).sort((a, b) => (ROLE[b.role].rank - ROLE[a.role].rank));
+    const R = 60 + routers.length * 28;
+    routers.forEach((n, i) => {
+      if (n.x !== undefined) return;
+      const a = (i / Math.max(1, routers.length)) * Math.PI * 2;
+      n.x = Math.cos(a) * R; n.y = Math.sin(a) * R;
+    });
+    const childCount = {};
+    state.nodes.forEach((n) => {
+      if (n.x !== undefined) return;
+      const link = state.links.find((l) => (l.s === n || l.t === n) && l.kind === 'child');
+      const parent = link ? (link.parent === n.id ? null : state.byId[link.parent] || (link.s === n ? link.t : link.s)) : null;
+      if (parent && parent.x !== undefined) {
+        const c = (childCount[parent.id] = (childCount[parent.id] || 0) + 1);
+        const a = c * 2.1 + parent.x * 0.01;
+        n.x = parent.x * 1.35 + Math.cos(a) * 55; n.y = parent.y * 1.35 + Math.sin(a) * 55;
+      } else {
+        n.x = (Math.random() - 0.5) * R * 2; n.y = (Math.random() - 0.5) * R * 2;
+      }
+    });
+  }
+
+  // ---------- Kraftsimulation ----------
+  function visibleNodes() { return state.nodes.filter((n) => state.show.ends || isRouter(n) || n.role === 'unknown' && n.degree > 1); }
+  function visibleLinks() {
+    const vis = new Set(visibleNodes());
+    return state.links.filter((l) => vis.has(l.s) && vis.has(l.t));
+  }
+
+  function step() {
+    const nodes = visibleNodes(), links = visibleLinks(), a = state.alpha;
+    for (const l of links) {
+      const dx = l.t.x - l.s.x, dy = l.t.y - l.s.y, d = Math.hypot(dx, dy) || 1;
+      const len = l.kind === 'router' ? 190 : 105, k = (l.kind === 'router' ? 0.08 : 0.2) * a;
+      const f = (d - len) / d * k, wS = l.t.degree / (l.s.degree + l.t.degree), wT = 1 - wS;
+      l.s.vx += dx * f * wS; l.s.vy += dy * f * wS; l.t.vx -= dx * f * wT; l.t.vy -= dy * f * wT;
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      const p = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const q = nodes[j];
+        let dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
+        if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
+        const d = Math.sqrt(d2);
+        const charge = (isRouter(p) && isRouter(q) ? 3200 : 1500) * a / Math.max(d2, 400);
+        const min = ROLE[p.role].r + ROLE[q.role].r + 34 + (Math.abs(dy) < 30 ? 50 : 0); // Platz für Beschriftungen
+        const push = d < min ? (min - d) / d * 0.5 : 0;
+        const fx = dx / d * charge + dx * push, fy = dy / d * charge + dy * push;
+        p.vx -= fx; p.vy -= fy; q.vx += fx; q.vy += fy;
+      }
+    }
+    let cx = 0, cy = 0;
+    nodes.forEach((n) => { cx += n.x; cy += n.y; });
+    cx /= nodes.length || 1; cy /= nodes.length || 1;
+    for (const n of nodes) {
+      n.vx -= cx * 0.02 * a; n.vy -= cy * 0.02 * a;
+      if (n.fx !== undefined && n.fx !== null) { n.x = n.fx; n.y = n.fy; n.vx = n.vy = 0; continue; }
+      n.vx *= 0.55; n.vy *= 0.55;
+      n.x += Math.max(-40, Math.min(40, n.vx)); n.y += Math.max(-40, Math.min(40, n.vy));
+    }
+    state.alpha *= 0.975;
+  }
+
+  function tick() {
+    cancelAnimationFrame(state.raf);
+    const loop = () => {
+      for (let i = 0; i < 3 && state.alpha > 0.004; i++) step();
+      positionGraph();
+      if (state.alpha > 0.004) state.raf = requestAnimationFrame(loop);
+      else if (!state.fitted) { state.fitted = true; fit(); }
+    };
+    state.raf = requestAnimationFrame(loop);
+  }
+
+  // ---------- Darstellung ----------
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function renderGraph() {
+    const gl = $('mtm-links'), gn = $('mtm-nodes'), gb = $('mtm-lbls');
+    gl.textContent = ''; gn.textContent = ''; gb.textContent = '';
+    const vis = new Set(visibleNodes());
+    for (const l of state.links) {
+      l.el = el('line', { class: 'mtm-link ' + l.kind, stroke: lqiColor(l.lqi), 'stroke-width': l.kind === 'router' ? 2.6 : 1.6 }, gl);
+      l.el.style.display = vis.has(l.s) && vis.has(l.t) ? '' : 'none';
+      const g = el('g', { class: 'mtm-lbl' }, gb);
+      const text = el('text', { 'text-anchor': 'middle', dy: '3' }, g);
+      text.textContent = (l.lqi !== null && l.lqi !== undefined ? 'LQI ' + l.lqi : '') + (l.rssi !== null && l.rssi !== undefined ? ' · ' + l.rssi + ' dBm' : '');
+      const rect = el('rect', { rx: 4, height: 13, y: -7 }, g);
+      g.insertBefore(rect, text);
+      l.lbl = g; l.lblText = text; l.lblRect = rect; l.lblW = 0;
+      g.style.display = state.show.labels && l.el.style.display === '' && text.textContent ? '' : 'none';
+    }
+    for (const n of state.nodes) {
+      const role = ROLE[n.role] || ROLE.unknown, foreign = n.origin !== 'matter';
+      const g = el('g', { class: 'mtm-node' }, gn);
+      if (n.borderRouter) el('circle', { r: role.r + 5, fill: 'none', stroke: role.color, 'stroke-width': 1.5, opacity: 0.55 }, g);
+      if (n.role === 'leader') {
+        const pts = [];
+        for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 6; pts.push((Math.cos(a) * role.r).toFixed(1) + ',' + (Math.sin(a) * role.r).toFixed(1)); }
+        el('polygon', { points: pts.join(' '), fill: foreign ? 'var(--mtm-bg, #fff)' : role.color, stroke: role.color, 'stroke-width': 2.5 }, g);
+      } else {
+        el('circle', { r: role.r, fill: foreign || n.role === 'sleepy_end_device' ? 'var(--mtm-bg, #fff)' : role.color, stroke: role.color,
+          'stroke-width': n.role === 'sleepy_end_device' ? 2.2 : 2.5, 'stroke-dasharray': n.role === 'sleepy_end_device' ? '3 2.5' : '' }, g);
+      }
+      if (n.borderRouter) {
+        el('rect', { x: role.r - 6, y: -role.r - 8, width: 17, height: 11, rx: 3, fill: role.color }, g);
+        const b = el('text', { class: 'badge', x: role.r + 2.5, y: -role.r + 0.5, 'text-anchor': 'middle' }, g); b.textContent = 'BR';
+      }
+      if (n.error) {
+        el('circle', { cx: -role.r + 1, cy: -role.r + 1, r: 4.5, fill: 'var(--bad)' }, g);
+      }
+      const t = el('text', { y: role.r + 13, 'text-anchor': 'middle' }, g);
+      t.textContent = n.name.length > 26 ? n.name.slice(0, 25) + '…' : n.name;
+      if (foreign) t.setAttribute('font-style', 'italic');
+      n.el = g;
+      g.style.display = vis.has(n) ? '' : 'none';
+      g.addEventListener('pointerenter', () => { state.hover = n.id; highlight(); });
+      g.addEventListener('pointerleave', () => { state.hover = null; highlight(); });
+      g.addEventListener('pointerdown', (e) => startNodeDrag(e, n));
+    }
+    $('mtm-empty').hidden = state.nodes.length > 0;
+    if (!state.nodes.length) {
+      $('mtm-empty').innerHTML = state.data
+        ? '<div>Keine Thread-Knoten gefunden.</div>' + (state.data.errors && state.data.errors.length ? '<div>Details siehe Fehlerliste.</div>' : '')
+        : '<div>Noch keine Netzwerkkarte vorhanden.</div><button class="mtm-btn" onclick="document.getElementById(\'mtm-refresh\').click()">Jetzt einlesen</button>';
+    }
+    positionGraph();
+    highlight();
+  }
+
+  function positionGraph() {
+    for (const l of state.links) {
+      if (l.el.style.display === 'none') continue;
+      l.el.setAttribute('x1', l.s.x.toFixed(1)); l.el.setAttribute('y1', l.s.y.toFixed(1));
+      l.el.setAttribute('x2', l.t.x.toFixed(1)); l.el.setAttribute('y2', l.t.y.toFixed(1));
+      if (l.lbl.style.display !== 'none') {
+        if (!l.lblW) { l.lblW = l.lblText.getComputedTextLength() + 8; l.lblRect.setAttribute('width', l.lblW); l.lblRect.setAttribute('x', -l.lblW / 2); }
+        l.lbl.setAttribute('transform', 'translate(' + ((l.s.x + l.t.x) / 2).toFixed(1) + ',' + ((l.s.y + l.t.y) / 2).toFixed(1) + ')');
+      }
+    }
+    for (const n of state.nodes) n.el.setAttribute('transform', 'translate(' + n.x.toFixed(1) + ',' + n.y.toFixed(1) + ')');
+  }
+
+  function highlight() {
+    const focus = state.hover || state.selected;
+    const near = new Set();
+    if (focus) {
+      near.add(focus);
+      state.links.forEach((l) => { if (l.source === focus || l.target === focus) { near.add(l.source); near.add(l.target); } });
+    }
+    state.nodes.forEach((n) => n.el.classList.toggle('dim', !!focus && !near.has(n.id)));
+    state.links.forEach((l) => {
+      const on = !focus || l.source === focus || l.target === focus;
+      l.el.classList.toggle('dim', !on);
+      l.lbl.classList.toggle('dim', !on);
+      if (focus && on && !state.show.labels && l.el.style.display === '' && l.lblText.textContent) l.lbl.style.display = '';
+      else if (!state.show.labels) l.lbl.style.display = 'none';
+    });
+    if (focus) positionGraph();
+  }
+
+  function renderHeader() {
+    const d = state.data || {}, net = d.network || {}, st = d.stats || {};
+    $('mtm-title').textContent = net.name ? 'Thread: ' + net.name : 'Thread-Netzwerk';
+    const meta = [];
+    if (net.channel) meta.push('Kanal <b>' + esc(net.channel) + '</b>');
+    if (net.panId) meta.push('PAN <b>' + esc(net.panId) + '</b>');
+    if (st.nodes !== undefined) meta.push('<b>' + st.routers + '</b> Router · <b>' + st.endDevices + '</b> Endgeräte');
+    if (st.weakLinks) meta.push('<span style="color:var(--weak)"><b>' + st.weakLinks + '</b> schwache Verbindungen</span>');
+    meta.push('<span class="mtm-status" id="mtm-status">' + (d.generated ? 'Stand ' + ago(d.generated) : '') + (d.source ? ' · ' + esc(d.source) : '') + '</span>');
+    $('mtm-meta').innerHTML = meta.join('');
+  }
+
+  function renderErrors() {
+    const box = $('mtm-errors'), errs = (state.data && state.data.errors) || [];
+    box.hidden = errs.length === 0;
+    box.innerHTML = '⚠ ' + errs.length + (errs.length === 1 ? ' Hinweis' : ' Hinweise') + '<ul>' + errs.map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>';
+  }
+
+  // ---------- Details ----------
+  function openDetail(id) {
+    const n = state.byId[id];
+    if (!n) return;
+    state.selected = id;
+    const role = ROLE[n.role] || ROLE.unknown;
+    const rows = [
+      ['Rolle', role.label + (n.borderRouter ? ' · Border Router' : '')],
+      ['Herkunft', n.origin === 'matter' ? 'Matter-Gerät in Symcon' : 'Fremder Thread-Knoten'],
+      n.product ? ['Produkt', (n.vendor ? n.vendor + ' · ' : '') + n.product] : null,
+      n.nodeId !== undefined && n.nodeId !== null ? ['Node-ID', n.nodeId] : null,
+      n.instanceId ? ['Instanz', '#' + n.instanceId] : null,
+      ['RLOC16', n.rloc || '–'],
+      n.routerId !== null && n.routerId !== undefined ? ['Router-ID', n.routerId] : null,
+      ['Ext. Adresse', n.ext || '–'],
+      n.error ? ['Fehler', '<span style="color:var(--bad)">' + esc(n.error) + '</span>'] : null
+    ].filter(Boolean);
+    const links = state.links.filter((l) => l.s === n || l.t === n).map((l) => ({ l, o: l.s === n ? l.t : l.s }))
+      .sort((a, b) => (b.l.lqi ?? -1) - (a.l.lqi ?? -1));
+    const kind = (l, o) => l.kind === 'router' ? 'Router-Link' : (l.parent === n.id ? 'Kind' : (l.parent === o.id ? 'Elternteil' : 'Eltern/Kind'));
+    $('mtm-detail').innerHTML = '<button class="mtm-close" title="Schließen">×</button>' +
+      '<h3>' + esc(n.name) + '</h3><div class="sub">' + esc(role.label) + '</div>' +
+      '<dl>' + rows.map((r) => '<dt>' + r[0] + '</dt><dd>' + (r[0] === 'Fehler' ? r[1] : esc(r[1])) + '</dd>').join('') + '</dl>' +
+      '<table><thead><tr><th>Verbindung</th><th>Art</th><th>LQI</th><th>RSSI</th></tr></thead><tbody>' +
+      (links.length ? links.map(({ l, o }) => '<tr class="go" data-id="' + esc(o.id) + '"><td>' + esc(o.name) + '</td><td>' + kind(l, o) +
+        '</td><td><span class="q" style="background:' + lqiColor(l.lqi) + '">' + (l.lqi ?? '?') + '</span></td><td>' + (l.rssi ?? '–') + '</td></tr>').join('')
+        : '<tr><td colspan="4" style="color:var(--soft)">Keine bekannten Verbindungen</td></tr>') +
+      '</tbody></table>';
+    $('mtm-detail').classList.add('open');
+    $('mtm-detail').querySelector('.mtm-close').onclick = closeDetail;
+    $('mtm-detail').querySelectorAll('tr.go').forEach((tr) => tr.onclick = () => { openDetail(tr.dataset.id); centerOn(state.byId[tr.dataset.id]); });
+    highlight();
+  }
+  function closeDetail() { state.selected = null; $('mtm-detail').classList.remove('open'); highlight(); }
+
+  // ---------- Zoom & Verschieben ----------
+  function applyView() { vp.setAttribute('transform', 'translate(' + state.view.x + ',' + state.view.y + ') scale(' + state.view.k + ')'); }
+  function fit() {
+    const nodes = visibleNodes();
+    if (!nodes.length) return;
+    const rect = svg.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    nodes.forEach((n) => { x0 = Math.min(x0, n.x - 30); y0 = Math.min(y0, n.y - 25); x1 = Math.max(x1, n.x + 30); y1 = Math.max(y1, n.y + 35); });
+    const k = Math.min(2, Math.max(0.2, Math.min(rect.width / (x1 - x0), rect.height / (y1 - y0)) * 0.92));
+    state.view = { k, x: rect.width / 2 - (x0 + x1) / 2 * k, y: rect.height / 2 - (y0 + y1) / 2 * k };
+    applyView();
+  }
+  function centerOn(n) {
+    if (!n) return;
+    const rect = svg.getBoundingClientRect();
+    state.view.x = rect.width / 2 - n.x * state.view.k; state.view.y = rect.height / 2 - n.y * state.view.k;
+    applyView();
+  }
+  function toGraph(e) {
+    const r = svg.getBoundingClientRect();
+    return { x: (e.clientX - r.left - state.view.x) / state.view.k, y: (e.clientY - r.top - state.view.y) / state.view.k };
+  }
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const k = Math.min(4, Math.max(0.15, state.view.k * Math.exp(-e.deltaY * 0.0015)));
+    state.view.x = mx - (mx - state.view.x) * k / state.view.k; state.view.y = my - (my - state.view.y) * k / state.view.k; state.view.k = k;
+    applyView();
+  }, { passive: false });
+
+  const pointers = new Map();
+  let pan = null, pinch = null, drag = null;
+  svg.addEventListener('pointerdown', (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (drag) return;
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: state.view.k, vx: state.view.x, vy: state.view.y, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      pan = null; return;
+    }
+    pan = { x: e.clientX, y: e.clientY, vx: state.view.x, vy: state.view.y, moved: false };
+    svg.setPointerCapture(e.pointerId); svg.classList.add('panning');
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (drag) {
+      const p = toGraph(e); drag.n.fx = drag.n.x = p.x; drag.n.fy = drag.n.y = p.y; drag.moved = true;
+      if (state.alpha < 0.1) { state.alpha = 0.1; tick(); } else positionGraph();
+      return;
+    }
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()], r = svg.getBoundingClientRect();
+      const k = Math.min(4, Math.max(0.15, pinch.k * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+      const cx = pinch.cx - r.left, cy = pinch.cy - r.top;
+      state.view = { k, x: cx - (cx - pinch.vx) * k / pinch.k, y: cy - (cy - pinch.vy) * k / pinch.k }; applyView(); return;
+    }
+    if (pan) {
+      const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true;
+      state.view.x = pan.vx + dx; state.view.y = pan.vy + dy; applyView();
+    }
+  });
+  const endPointer = (e) => {
+    pointers.delete(e.pointerId);
+    if (drag) {
+      if (!drag.moved) openDetail(drag.n.id);
+      drag = null;
+    } else if (pan && !pan.moved && e.type === 'pointerup') {
+      closeDetail();
+    }
+    if (pointers.size < 2) pinch = null;
+    pan = null; svg.classList.remove('panning');
+  };
+  svg.addEventListener('pointerup', endPointer);
+  svg.addEventListener('pointercancel', endPointer);
+  function startNodeDrag(e, n) { e.stopPropagation(); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag = { n, moved: false }; svg.setPointerCapture(e.pointerId); }
+  svg.addEventListener('dblclick', (e) => { // Doppelklick löst festgehaltene Knoten
+    state.nodes.forEach((n) => { n.fx = n.fy = undefined; }); state.alpha = 0.5; tick(); e.preventDefault();
+  });
+
+  // ---------- Bedienelemente ----------
+  document.querySelectorAll('.mtm-btn[data-toggle]').forEach((b) => b.addEventListener('click', () => {
+    const key = b.dataset.toggle; state.show[key] = !state.show[key]; b.setAttribute('aria-pressed', state.show[key]);
+    renderGraph();
+    if (key === 'ends') { state.alpha = 0.6; tick(); }
+  }));
+  $('mtm-fit').addEventListener('click', fit);
+  $('mtm-errors').addEventListener('click', () => $('mtm-errors').classList.toggle('open'));
+  $('mtm-refresh').addEventListener('click', () => {
+    setBusy(true, 'Aktualisierung angefordert …');
+    if (typeof requestAction === 'function') requestAction('Refresh', 0);
+    else setTimeout(() => setBusy(false), 800);
+  });
+  function setBusy(busy, text) {
+    $('mtm-refresh').classList.toggle('busy', busy);
+    const s = $('mtm-status'); if (s && text) s.textContent = text;
+  }
+  new ResizeObserver(() => { if (state.fitted) fit(); }).observe($('mtm-stage'));
+
+  // Nachrichten des Moduls (HTML-SDK)
+  window.handleMessage = function (raw) {
+    let msg; try { msg = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; }
+    if (!msg) return;
+    if (msg.type === 'progress') setBusy(true, msg.text);
+    else if (msg.type === 'error') { setBusy(false); const s = $('mtm-status'); if (s) s.textContent = 'Fehler: ' + msg.text; }
+    else if (msg.type === 'snapshot') { setBusy(false); const first = !state.nodes.length; load(msg.data); if (first) state.fitted = false; }
+  };
+
+  detectBackground();
+  load(state.data);
+  setInterval(() => { if (state.data && state.data.generated && !$('mtm-refresh').classList.contains('busy')) renderHeader(); }, 60000);
+})();
+</script>

@@ -1,0 +1,129 @@
+# Matter Thread Map
+
+[Deutsch](README.md) | **English**
+
+IP-Symcon module that shows the Thread network of your Matter devices as an interactive network map in the
+tile visualization – modelled on the network map of Zigbee2MQTT.
+
+![Network map](docs/karte.png)
+
+## Contents
+
+1. [Features](#features)
+2. [Requirements](#requirements)
+3. [Installation](#installation)
+4. [Setup](#setup)
+5. [Data sources](#data-sources)
+6. [Read function for Symcon Matter](#read-function-for-symcon-matter)
+7. [Limitations](#limitations)
+8. [PHP command reference](#php-command-reference)
+9. [Tests](#tests)
+10. [Changelog](#changelog)
+
+## Features
+
+- **Nodes by Thread role:** leader (hexagon), router, REED (router-eligible), end device, sleepy end device (dashed).
+- **Border routers** carry a "BR" badge. Foreign nodes (HomePod, DIRIGERA, Nest …) are shown in italics and hollow.
+- **Links coloured by link quality** (LQI 0–3): router links solid, parent–child links dashed.
+- **Interaction:** zoom (mouse wheel / pinch), pan, drag nodes. Double-click releases pinned nodes.
+- **Details on click:** role, RLOC16, router ID, extended address, node ID and every link with LQI and RSSI.
+- **Toggles** for end devices and LQI/RSSI labels, **Refresh** button right in the tile.
+- **Header** with network name, channel, PAN ID, number of routers/end devices and weak links.
+- **Automatic refresh** at a configurable interval.
+- Adapts to light and dark themes.
+
+![Details](docs/details.png)
+
+## Requirements
+
+- IP-Symcon 8.2 or newer with Matter support (Linux, SymBox or Docker with host networking; Matter does not run on Windows).
+- Matter devices on Thread, added through the **Matter Configurator**.
+- Tile visualization.
+
+## Installation
+
+### Via Module Control (recommended)
+
+1. In the Symcon console, open **Core Instances → Module Control**.
+2. Click **Add** and enter the following URL:
+
+   ```
+   https://github.com/reblade69/SymconMatterThreadMap.git
+   ```
+
+3. Confirm. The module is loaded.
+
+For later updates, use the **Update** button next to the "Matter Thread Map" entry in Module Control. Afterwards open the instance once and click **Apply**, and reload the tile visualization in your browser.
+
+### Manually on the SymBox / server
+
+Copy the repository to `/var/lib/symcon/modules/` so that `library.json` is directly inside the `SymconMatterThreadMap` folder, then restart Symcon:
+
+```bash
+sudo mkdir -p /var/lib/symcon/modules
+sudo git clone https://github.com/reblade69/SymconMatterThreadMap.git /var/lib/symcon/modules/SymconMatterThreadMap
+sudo systemctl restart symcon
+```
+
+## Setup
+
+1. In the object tree choose **Add instance → Matter Thread Map**.
+2. The instance starts with **demo data** so you can see the map right away.
+3. Add the instance as a tile in the tile visualization (large or full screen works best).
+4. Set **Data source** to "Symcon Matter" and click **Apply**.
+5. Read the network with **Update map now** or the button in the tile.
+
+Foreign Thread nodes first appear as "Thread 0x…". Under **Names for foreign Thread nodes** you can give them a name by their extended address (shown in the detail view) and mark them as border routers.
+
+## Data sources
+
+| Source | Where the map comes from |
+|---|---|
+| Symcon Matter | Every Matter device is queried via the *Thread Network Diagnostics* cluster (0x0035): role, neighbor table, route table. Its own Thread address comes from *General Diagnostics* (0x0033). |
+| OpenThread Border Router | `GET http://<otbr>:8081/diagnostics` returns the view of the whole network, including foreign routers. Only with your own OTBR, not with HomePod, Nest or DIRIGERA. |
+| OTBR + Symcon Matter | Topology from the OTBR, names of Matter devices from Symcon. |
+| Demo data | A made-up network to try things out. |
+
+## Read function for Symcon Matter
+
+Symcon does not yet document a public PHP function for reading arbitrary Matter attributes. The module therefore searches all registered `MATTER_*` functions for a read function (name containing "Read" and "Attribute") and maps the parameters by their names.
+
+If none is found, the instance configuration says so. Then:
+
+1. Click **Show Matter functions**. It lists every `MATTER_*` function of your Symcon version with its parameters.
+2. Enter the matching function as a template, e.g.
+
+   ```
+   MATTER_ReadAttribute({controller}, {node}, {endpoint}, {cluster}, {attribute})
+   ```
+
+   Placeholders: `{controller}` (Matter controller), `{instance}` (device instance), `{node}`, `{endpoint}`, `{cluster}`, `{attribute}`. Fixed numbers and `'text'` are allowed.
+3. Use **Node ID** and **Test read** to check what comes back (interfaces, role, neighbor table).
+
+Return values as arrays or JSON text, with field names or field IDs, and addresses as numbers, hex or Base64 are all recognised.
+
+## Limitations
+
+- The map only shows links that a queried device reports. Links **between two foreign routers** (e.g. HomePod ↔ HomePod) are only visible with the OTBR source.
+- Sleepy devices (ICD) are not queried by default to save battery. Their parent reports the link; the module matches the name via the Thread address read once.
+- LQI is the Thread link quality 0–3 (3 = very good), RSSI is in dBm.
+
+## PHP command reference
+
+```php
+MTM_UpdateMap(int $InstanceID): bool      // read the network again
+MTM_GetSnapshot(int $InstanceID): string  // latest map as JSON (nodes, links, statistics)
+```
+
+## Tests
+
+```bash
+php tests/run.php                                                   # logic, without Symcon
+git clone https://github.com/symcon/SymconStubs.git tests/stubs
+php tests/ModuleTest.php                                            # module against the Symcon stubs
+```
+
+## Changelog
+
+### 0.1
+- First version: tile with network map, data sources Symcon Matter, OpenThread Border Router and demo.
