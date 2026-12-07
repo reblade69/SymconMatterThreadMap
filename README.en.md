@@ -2,6 +2,20 @@
 
 [Deutsch](README.md) | **English**
 
+> [!IMPORTANT]
+> **Status: beta – live data from Symcon Matter is not possible yet. We are working on it.**
+>
+> The map needs the Thread neighbor tables of the devices. Symcon already reads them internally
+> (Matter Configurator → Device information → *Analyze connection*), but up to and including
+> **Symcon 9.1** it does not pass them on to PHP modules. A suitable function
+> (e.g. `MATTER_GetConnectionInfo` or `MATTER_ReadAttribute`) has been requested from Symcon.
+>
+> **What works today:** the tile with **demo data** and the **OpenThread Border Router** data source
+> (only with your own OTBR, not with Aqara, HomePod, Nest or DIRIGERA).
+>
+> As soon as Symcon provides the function, an update will follow – via **Update** in Module Control.
+> Please don't open new issues about this; the status will be updated here.
+
 IP-Symcon module that shows the Thread network of your Matter devices as an interactive network map in the
 tile visualization – modelled on the network map of Zigbee2MQTT.
 
@@ -126,4 +140,5 @@ php tests/ModuleTest.php                                            # module aga
 ## Changelog
 
 ### 0.1
+- Note: live data from Symcon Matter is waiting for a read function from Symcon (see status above).
 - First version: tile with network map, data sources Symcon Matter, OpenThread Border Router and demo.

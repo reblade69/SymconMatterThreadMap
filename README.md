@@ -2,6 +2,20 @@
 
 **Deutsch** | [English](README.en.md)
 
+> [!IMPORTANT]
+> **Status: Beta – echte Daten aus Symcon Matter sind noch nicht möglich. Wir arbeiten daran.**
+>
+> Die Karte braucht die Thread-Nachbartabellen der Geräte. Symcon liest diese intern bereits
+> (Matter Konfigurator → Geräteinformationen → *Verbindung analysieren*), gibt sie aber bis
+> einschließlich **Symcon 9.1** nicht an PHP-Module weiter. Eine passende Funktion
+> (z. B. `MATTER_GetConnectionInfo` oder `MATTER_ReadAttribute`) ist bei Symcon angefragt.
+>
+> **Was heute funktioniert:** die Kachel mit **Demo-Daten** und die Datenquelle
+> **OpenThread Border Router** (nur mit eigenem OTBR, nicht mit Aqara, HomePod, Nest oder DIRIGERA).
+>
+> Sobald Symcon die Funktion bereitstellt, folgt ein Update – über **Aktualisieren** in Module Control.
+> Bitte dazu keine neuen Issues anlegen, der Stand wird hier aktualisiert.
+
 IP-Symcon-Modul, das das Thread-Netz deiner Matter-Geräte als interaktive Netzwerkkarte in der
 Kachel-Visualisierung zeigt – angelehnt an die Netzwerkkarte von Zigbee2MQTT.
 
@@ -126,4 +140,5 @@ php tests/ModuleTest.php                                            # Modul gege
 ## Änderungshistorie
 
 ### 0.1
+- Hinweis: Live-Daten aus Symcon Matter warten auf eine Lesefunktion von Symcon (siehe Status oben).
 - Erste Version: Kachel mit Netzwerkkarte, Datenquellen Symcon Matter, OpenThread Border Router und Demo.
