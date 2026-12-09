@@ -369,6 +369,8 @@
       n.rloc ? ['RLOC16', n.rloc] : null,
       n.routerId !== null && n.routerId !== undefined ? ['Router-ID', n.routerId] : null,
       n.ext ? ['Ext. Adresse', n.ext] : null,
+      n.hint ? ['Weg', n.hint] : null,
+      n.ambiguous ? ['Hinweis', 'Mehrere Geräte heißen so. Die Zuordnung folgt, sobald das passende Gerät gelesen ist.'] : null,
       n.error ? ['Fehler', '<span style="color:var(--bad)">' + esc(n.error) + '</span>'] : null
     ].filter(Boolean);
     const links = state.links.filter((l) => l.s === n || l.t === n).map((l) => ({ l, o: l.s === n ? l.t : l.s }))

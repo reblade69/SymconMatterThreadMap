@@ -186,7 +186,7 @@ class ConnectionInfo
      * (z. B. elf „Aqara Wall Outlet H2 UK“). Ein Name wird deshalb so aufgelöst:
      * eindeutig → dieses Gerät; mehrdeutig → das gleichnamige Gerät, das umgekehrt den Fragenden
      * als Nachbarn meldet (bei mehreren das mit dem ähnlichsten Signal); sonst bleibt ein
-     * Sammelknoten „Name (mehrdeutig)“.
+     * Platzhalter „Name (?)“ je fragendem Gerät.
      *
      * @param list<array<string, mixed>> $entries je Gerät: nodeId, name (Name im Konfigurator), label (Anzeigename),
      *                                            instanceId, product, vendor, sleepy, updated, info (parse()), error
@@ -264,9 +264,13 @@ class ConnectionInfo
             if ($nodeId !== null) {
                 return $nodeInfo($nodeId) + ['role' => $role];
             }
-            $ambiguous = count($byName[self::key($name)] ?? []) > 1;
+            if (count($byName[self::key($name)] ?? []) > 1) {
+                // Nicht zuordenbar: eigener Platzhalter je Fragendem, damit verschiedene gleichnamige
+                // Geräte nicht zu einem Knoten verschmelzen.
+                return ['key' => self::key($name) . '@' . $viewer['nodeId'], 'name' => $name . ' (?)', 'role' => $role, 'origin' => 'matter', 'ambiguous' => true];
+            }
 
-            return ['key' => self::key($name), 'name' => $name . ($ambiguous ? ' (mehrdeutig)' : ''), 'role' => $role, 'origin' => $ambiguous ? 'matter' : null];
+            return ['key' => self::key($name), 'name' => $name, 'role' => $role];
         };
 
         foreach ($entries as $entry) {

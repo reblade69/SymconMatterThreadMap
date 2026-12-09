@@ -137,7 +137,7 @@ check($s['network']['name'] === 'AqaraHome-6b39', 'network');
 // Mehrdeutiger Name ohne Rückmeldung bleibt Sammelknoten
 $b = new TopologyBuilder();
 ConnectionInfo::ingest($b, [['nodeId' => 15, 'name' => 'Radiator Thermostat W600', 'updated' => 1000, 'info' => $w600]], 0, 2000, $known);
-check(isset(array_column($b->build()['nodes'], null, 'name')['Aqara Wall Outlet H2 UK (mehrdeutig)']), 'ambiguous placeholder');
+check(isset(array_column($b->build()['nodes'], null, 'id')[ConnectionInfo::key('Aqara Wall Outlet H2 UK') . '@15']), 'ambiguous placeholder');
 $b = new TopologyBuilder();
 ConnectionInfo::ingest($b, [['nodeId' => 141, 'name' => 'P', 'updated' => 1000, 'info' => $i7]], 600, 5000);
 check(!empty(array_column($b->build()['nodes'], null, 'name')['P']['stale']), 'stale');
