@@ -9,7 +9,7 @@
       "Read function (empty = detect)": "Lesefunktion (leer = automatisch erkennen)",
       "Placeholders: {controller} {instance} {node} {endpoint} {cluster} {attribute}, e.g. MATTER_ReadAttribute({controller}, {node}, {endpoint}, {cluster}, {attribute})": "Platzhalter: {controller} {instance} {node} {endpoint} {cluster} {attribute}, z. B. MATTER_ReadAttribute({controller}, {node}, {endpoint}, {cluster}, {attribute})",
       "Matter configurator (empty = all)": "Matter Konfigurator (leer = alle)",
-      "Also query sleeping devices (ICD) – costs battery": "Auch schlafende Geräte (ICD) abfragen – kostet Batterie",
+      "Also query sleeping devices (ICD) – costs battery": "Auch schlafende Geräte (ICD) abfragen – kostet Batterie (nur mit Lesefunktion)",
       "REST address, e.g. http://192.168.1.20:8081": "REST-Adresse, z. B. http://192.168.1.20:8081",
       "Update interval": "Aktualisierungsintervall",
       "min (0 = manual)": "min (0 = manuell)",
@@ -22,7 +22,14 @@
       "Active": "Aktiv",
       "No Matter read function found": "Keine Matter-Lesefunktion gefunden",
       "No Matter devices found": "Keine Matter-Geräte gefunden",
-      "OpenThread Border Router not reachable": "OpenThread Border Router nicht erreichbar"
+      "OpenThread Border Router not reachable": "OpenThread Border Router nicht erreichbar",
+      "Symcon Matter (connection analysis of the configurator)": "Symcon Matter (Verbindung analysieren im Konfigurator)",
+      "Read one device every": "Ein Gerät lesen alle",
+      "Battery devices every": "Batteriegeräte alle",
+      "h (0 = never)": "h (0 = nie)",
+      "Without a read function the devices are read one after another via \"Analyze connection\" of the Matter configurator. Each query takes 6–16 s, so a full round takes several minutes; the map is redrawn after every device.": "Ohne Lesefunktion werden die Geräte reihum über „Verbindung analysieren“ des Matter Konfigurators gelesen. Eine Abfrage dauert 6–16 s, ein ganzer Rundlauf also mehrere Minuten; die Karte wird nach jedem Gerät neu gezeichnet.",
+      "Reset connection data": "Verbindungsdaten zurücksetzen",
+      "Connection analysis not available in this Symcon version": "„Verbindung analysieren“ in dieser Symcon-Version nicht verfügbar"
     }
   }
 }
