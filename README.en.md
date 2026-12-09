@@ -119,7 +119,7 @@ Return values as arrays or JSON text, with field names or field IDs, and address
 - The map only shows links that a queried device reports. Links **between two foreign routers** (e.g. HomePod ↔ HomePod) are only visible with the OTBR source.
 - Sleepy devices (ICD) are not queried by default to save battery. Their parent reports the link; the module matches the name via the Thread address read once.
 - LQI is the Thread link quality 0–3 (3 = very good), RSSI is in dBm.
-- **Analyze connection:** nodes are matched by name because the neighbor list only contains names. Two devices with the same name in the configurator merge on the map. For end devices the map shows the parent as the connection and other routers in range as dotted lines ("In range"). Battery devices often do not answer because they sleep; their last state stays visible.
+- **Analyze connection:** the neighbor list only contains names. When several devices share a name (e.g. several "Aqara Wall Outlet H2 UK"), the module assigns the name to the device that reports the asking device as its neighbor in return. If that fails, a placeholder "Name (mehrdeutig)" appears until the matching devices have been read. For end devices the map shows the parent as the connection and other routers in range as dotted lines ("In range"). Battery devices often do not answer because they sleep; their last state stays visible.
 - Every query creates radio traffic in the Thread network. A cycle shorter than 30 s is not recommended.
 
 ## PHP command reference
