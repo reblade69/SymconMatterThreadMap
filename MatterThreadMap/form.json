@@ -6,7 +6,7 @@
       "caption": "Data source",
       "options": [
         {
-          "caption": "Symcon Matter (Thread diagnostics of the devices)",
+          "caption": "Symcon Matter (connection analysis of the configurator)",
           "value": 0
         },
         {
@@ -51,6 +51,25 @@
           "validModules": [
             "{6740C65A-8DBA-E62B-25CE-52C855225B70}"
           ]
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "PollInterval",
+          "caption": "Read one device every",
+          "suffix": "s",
+          "minimum": 10
+        },
+        {
+          "type": "NumberSpinner",
+          "name": "SleepyHours",
+          "caption": "Battery devices every",
+          "suffix": "h (0 = never)",
+          "minimum": 0
+        },
+        {
+          "type": "Label",
+          "italic": true,
+          "caption": "Without a read function the devices are read one after another via \"Analyze connection\" of the Matter configurator. Each query takes 6–16 s, so a full round takes several minutes; the map is redrawn after every device."
         },
         {
           "type": "CheckBox",
@@ -127,6 +146,11 @@
         },
         {
           "type": "Button",
+          "caption": "Reset connection data",
+          "onClick": "IPS_RequestAction($id, 'ResetCache', 0);"
+        },
+        {
+          "type": "Button",
           "caption": "Show Matter functions",
           "onClick": "IPS_RequestAction($id, 'ShowFunctions', 0);"
         },
@@ -179,6 +203,11 @@
       "code": 203,
       "icon": "error",
       "caption": "OpenThread Border Router not reachable"
+    },
+    {
+      "code": 204,
+      "icon": "error",
+      "caption": "Connection analysis not available in this Symcon version"
     }
   ]
 }

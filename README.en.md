@@ -2,19 +2,14 @@
 
 [Deutsch](README.md) | **English**
 
-> [!IMPORTANT]
-> **Status: beta – live data from Symcon Matter is not possible yet. We are working on it.**
+> [!NOTE]
+> **Status: beta – live data from Symcon Matter works as of version 0.2.**
 >
-> The map needs the Thread neighbor tables of the devices. Symcon already reads them internally
-> (Matter Configurator → Device information → *Analyze connection*), but up to and including
-> **Symcon 9.1** it does not pass them on to PHP modules. A suitable function
-> (e.g. `MATTER_GetConnectionInfo` or `MATTER_ReadAttribute`) has been requested from Symcon.
->
-> **What works today:** the tile with **demo data** and the **OpenThread Border Router** data source
-> (only with your own OTBR, not with Aqara, HomePod, Nest or DIRIGERA).
->
-> As soon as Symcon provides the function, an update will follow – via **Update** in Module Control.
-> Please don't open new issues about this; the status will be updated here.
+> Symcon does not hand the Thread neighbor tables to PHP directly. The module therefore uses
+> **"Analyze connection"** of the Matter configurator and reads its result. One query takes
+> 6–16 s per device, so devices are read **one after another** (default: one device every 30 s)
+> and the map is redrawn after each device. A full round takes 10–20 minutes depending on the
+> network size. Tested with Symcon 9.1 and Aqara hubs as border routers.
 
 IP-Symcon module that shows the Thread network of your Matter devices as an interactive network map in the
 tile visualization – modelled on the network map of Zigbee2MQTT.
@@ -87,7 +82,7 @@ sudo systemctl restart symcon
 2. The instance starts with **demo data** so you can see the map right away.
 3. Add the instance as a tile in the tile visualization (large or full screen works best).
 4. Set **Data source** to "Symcon Matter" and click **Apply**.
-5. Read the network with **Update map now** or the button in the tile.
+5. The map now fills itself: one device is read every 30 s. Set the pace and the interval for battery devices in the **Symcon Matter** section.
 
 Foreign Thread nodes first appear as "Thread 0x…". Under **Names for foreign Thread nodes** you can give them a name by their extended address (shown in the detail view) and mark them as border routers.
 
@@ -95,7 +90,8 @@ Foreign Thread nodes first appear as "Thread 0x…". Under **Names for foreign T
 
 | Source | Where the map comes from |
 |---|---|
-| Symcon Matter | Every Matter device is queried via the *Thread Network Diagnostics* cluster (0x0035): role, neighbor table, route table. Its own Thread address comes from *General Diagnostics* (0x0033). |
+| Symcon Matter (analyze connection) | Without a read function (default on Symcon 9.1): the module calls `MATTER_UpdateConnectionInfo` on the configurator and reads the result fields (role, network, channel, parent, neighbors with dBm and quality) via `IPS_GetSnapshotChanges`. One device per cycle; battery devices only every 6 h by default. |
+| Symcon Matter (read function) | When a read function is configured: every Matter device is queried via the *Thread Network Diagnostics* cluster (0x0035): role, neighbor table, route table. Its own Thread address comes from *General Diagnostics* (0x0033). |
 | OpenThread Border Router | `GET http://<otbr>:8081/diagnostics` returns the view of the whole network, including foreign routers. Only with your own OTBR, not with HomePod, Nest or DIRIGERA. |
 | OTBR + Symcon Matter | Topology from the OTBR, names of Matter devices from Symcon. |
 | Demo data | A made-up network to try things out. |
@@ -123,11 +119,15 @@ Return values as arrays or JSON text, with field names or field IDs, and address
 - The map only shows links that a queried device reports. Links **between two foreign routers** (e.g. HomePod ↔ HomePod) are only visible with the OTBR source.
 - Sleepy devices (ICD) are not queried by default to save battery. Their parent reports the link; the module matches the name via the Thread address read once.
 - LQI is the Thread link quality 0–3 (3 = very good), RSSI is in dBm.
+- **Analyze connection:** the neighbor list only contains names. When several devices share a name (e.g. several "Aqara Wall Outlet H2 UK"), the module assigns the name to the device that reports the asking device as its neighbor in return. If that fails, a placeholder "Name (?)" appears until the matching devices have been read. For end devices the map shows the parent as the connection and other routers in range as dotted lines ("In range"). Battery devices often do not answer because they sleep; their last state stays visible.
+- Every query creates radio traffic in the Thread network. A cycle shorter than 30 s is not recommended.
 
 ## PHP command reference
 
 ```php
 MTM_UpdateMap(int $InstanceID): bool      // read the network again
+MTM_PollNext(int $InstanceID): bool       // read one device via "Analyze connection" and redraw the map
+MTM_ResetCache(int $InstanceID): void     // discard stored connection data
 MTM_GetSnapshot(int $InstanceID): string  // latest map as JSON (nodes, links, statistics)
 ```
 
@@ -140,6 +140,12 @@ php tests/ModuleTest.php                                            # module aga
 ```
 
 ## Changelog
+
+### 0.2
+- **Live data from Symcon Matter:** new data source via "Analyze connection" of the Matter configurator, no read function needed.
+- Round robin: one device per cycle (default 30 s), battery devices every 6 h (configurable, 0 = never), non-Thread devices once a day.
+- Map shows parent, border routers and routers in range (dotted); detail view shows when a device was last read.
+- The map no longer jumps during ongoing updates.
 
 ### 0.1
 - Note: live data from Symcon Matter is waiting for a read function from Symcon (see status above).

@@ -2,19 +2,14 @@
 
 **Deutsch** | [English](README.en.md)
 
-> [!IMPORTANT]
-> **Status: Beta – echte Daten aus Symcon Matter sind noch nicht möglich. Wir arbeiten daran.**
+> [!NOTE]
+> **Status: Beta – Live-Daten aus Symcon Matter funktionieren ab Version 0.2.**
 >
-> Die Karte braucht die Thread-Nachbartabellen der Geräte. Symcon liest diese intern bereits
-> (Matter Konfigurator → Geräteinformationen → *Verbindung analysieren*), gibt sie aber bis
-> einschließlich **Symcon 9.1** nicht an PHP-Module weiter. Eine passende Funktion
-> (z. B. `MATTER_GetConnectionInfo` oder `MATTER_ReadAttribute`) ist bei Symcon angefragt.
->
-> **Was heute funktioniert:** die Kachel mit **Demo-Daten** und die Datenquelle
-> **OpenThread Border Router** (nur mit eigenem OTBR, nicht mit Aqara, HomePod, Nest oder DIRIGERA).
->
-> Sobald Symcon die Funktion bereitstellt, folgt ein Update – über **Aktualisieren** in Module Control.
-> Bitte dazu keine neuen Issues anlegen, der Stand wird hier aktualisiert.
+> Symcon gibt die Thread-Nachbartabellen nicht direkt an PHP weiter. Das Modul nutzt deshalb
+> **„Verbindung analysieren“** des Matter Konfigurators und liest dessen Ergebnis mit. Eine Abfrage
+> dauert 6–16 s pro Gerät. Deshalb werden die Geräte **reihum** gelesen (Standard: ein Gerät alle
+> 30 s) und die Karte nach jedem Gerät neu gezeichnet. Ein kompletter Rundlauf dauert je nach
+> Netzgröße 10–20 Minuten. Getestet mit Symcon 9.1 und Aqara-Hubs als Border Router.
 
 IP-Symcon-Modul, das das Thread-Netz deiner Matter-Geräte als interaktive Netzwerkkarte in der
 Kachel-Visualisierung zeigt – angelehnt an die Netzwerkkarte von Zigbee2MQTT.
@@ -87,7 +82,7 @@ sudo systemctl restart symcon
 2. Die Instanz startet mit **Demo-Daten**, damit die Karte sofort sichtbar ist.
 3. Die Instanz in der Kachel-Visualisierung als Kachel hinzufügen (am besten groß oder im Vollbild).
 4. Unter **Datenquelle** „Symcon Matter“ wählen und auf **Übernehmen** klicken.
-5. Mit **Karte jetzt aktualisieren** oder dem Knopf in der Kachel einlesen.
+5. Die Karte füllt sich jetzt von selbst: Alle 30 s wird ein Gerät gelesen. Takt und Intervall für Batteriegeräte stellst du im Bereich **Symcon Matter** ein.
 
 Fremde Thread-Knoten erscheinen zunächst als „Thread 0x…“. Unter **Namen für fremde Thread-Knoten** kannst du ihnen über die Extended Address (steht in der Detailansicht) einen Namen geben und sie als Border Router markieren.
 
@@ -95,7 +90,8 @@ Fremde Thread-Knoten erscheinen zunächst als „Thread 0x…“. Unter **Namen 
 
 | Quelle | Woher die Karte kommt |
 |---|---|
-| Symcon Matter | Jedes Matter-Gerät wird über den Cluster *Thread Network Diagnostics* (0x0035) gefragt: Rolle, Nachbartabelle, Routentabelle. Die eigene Thread-Adresse kommt aus *General Diagnostics* (0x0033). |
+| Symcon Matter (Verbindung analysieren) | Ohne Lesefunktion (Standard bei Symcon 9.1): Das Modul ruft `MATTER_UpdateConnectionInfo` am Konfigurator auf und liest die Ergebnisfelder (Rolle, Netz, Kanal, Elternteil, Nachbarn mit dBm und Qualität) über `IPS_GetSnapshotChanges` mit. Reihum ein Gerät pro Takt; Batteriegeräte standardmäßig nur alle 6 h. |
+| Symcon Matter (Lesefunktion) | Wenn eine Lesefunktion eingetragen ist: Jedes Matter-Gerät wird über den Cluster *Thread Network Diagnostics* (0x0035) gefragt: Rolle, Nachbartabelle, Routentabelle. Die eigene Thread-Adresse kommt aus *General Diagnostics* (0x0033). |
 | OpenThread Border Router | `GET http://<otbr>:8081/diagnostics` liefert die Sicht des ganzen Netzes, auch fremder Router. Nur mit einem eigenen OTBR, nicht mit HomePod, Nest oder DIRIGERA. |
 | OTBR + Symcon Matter | Topologie vom OTBR, Namen der Matter-Geräte aus Symcon. |
 | Demo-Daten | Erfundenes Netz zum Ausprobieren. |
@@ -122,12 +118,16 @@ Rückgaben als Array oder JSON-Text, mit Feldnamen oder Feld-IDs, Adressen als Z
 
 - Die Karte zeigt nur Verbindungen, die ein abgefragtes Gerät meldet. Verbindungen **zwischen zwei fremden Routern** (z. B. HomePod ↔ HomePod) sind nur mit der OTBR-Quelle sichtbar.
 - Schlafende Geräte (ICD) werden standardmäßig nicht befragt, um die Batterie zu schonen. Ihre Verbindung kennt das Elternteil; den Namen ordnet das Modul über die einmal gelesene Thread-Adresse zu.
-- LQI ist die Thread-Linkqualität 0–3 (3 = sehr gut), RSSI in dBm.
+- LQI ist die Thread-Linkqualität 0–3 (3 = sehr gut), RSSI in dBm. Bei „Verbindung analysieren“ wird die Qualität aus dem Text übernommen (Sehr gut = 3, Gut = 2, Mäßig/Schwach = 1, Keine Verbindung = 0).
+- **Verbindung analysieren:** Die Nachbarliste enthält nur Namen. Heißen mehrere Geräte gleich (z. B. mehrere „Aqara Wall Outlet H2 UK“), ordnet das Modul den Namen dem Gerät zu, das umgekehrt den Fragenden als Nachbarn meldet. Gelingt das nicht, erscheint ein Platzhalter „Name (?)“, bis die passenden Geräte gelesen sind. Bei Endgeräten zeigt die Karte das Elternteil als Verbindung, die übrigen Router in Funkreichweite gepunktet („In Reichweite“). Batteriegeräte antworten oft nicht, weil sie schlafen; ihr letzter Stand bleibt sichtbar.
+- Jede Abfrage erzeugt Funkverkehr im Thread-Netz. Einen kürzeren Takt als 30 s empfehle ich nicht.
 
 ## PHP-Befehlsreferenz
 
 ```php
-MTM_UpdateMap(int $InstanzID): bool      // Netz neu einlesen
+MTM_UpdateMap(int $InstanzID): bool      // Netz neu einlesen (bei „Verbindung analysieren“: nächstes Gerät lesen)
+MTM_PollNext(int $InstanzID): bool       // ein Gerät per „Verbindung analysieren“ lesen und Karte neu zeichnen
+MTM_ResetCache(int $InstanzID): void     // gespeicherte Verbindungsdaten verwerfen
 MTM_GetSnapshot(int $InstanzID): string  // letzte Karte als JSON (Knoten, Verbindungen, Statistik)
 ```
 
@@ -140,6 +140,12 @@ php tests/ModuleTest.php                                            # Modul gege
 ```
 
 ## Änderungshistorie
+
+### 0.2
+- **Live-Daten aus Symcon Matter:** neue Datenquelle über „Verbindung analysieren“ des Matter Konfigurators, ganz ohne Lesefunktion.
+- Rundlauf: ein Gerät pro Takt (Standard 30 s), Batteriegeräte alle 6 h (einstellbar, 0 = nie), Geräte ohne Thread einmal am Tag.
+- Karte zeigt Elternteil, Border Router und Router in Reichweite (gepunktet); Detailansicht mit Zeitpunkt der letzten Abfrage.
+- Karte springt bei laufenden Aktualisierungen nicht mehr.
 
 ### 0.1
 - Hinweis: Live-Daten aus Symcon Matter warten auf eine Lesefunktion von Symcon (siehe Status oben).

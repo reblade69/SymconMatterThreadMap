@@ -110,10 +110,12 @@ class TopologyBuilder
     {
         $ext = MatterValue::extAddress($ext);
         $rloc = isset($info['rloc16']) && is_int($info['rloc16']) ? $info['rloc16'] : null;
-        if ($ext === null && $rloc === null) {
+        $nameKey = isset($info['key']) && is_string($info['key']) && $info['key'] !== '' ? $info['key'] : null;
+        unset($info['key']);
+        if ($ext === null && $rloc === null && $nameKey === null) {
             return null;
         }
-        $key = $ext !== null ? 'ext:' . $ext : 'rloc:' . sprintf('%04X', $rloc);
+        $key = $ext !== null ? 'ext:' . $ext : ($rloc !== null ? 'rloc:' . sprintf('%04X', $rloc) : $nameKey);
         $node = $this->nodes[$key] ?? ['id' => $key, 'ext' => $ext, 'rloc16' => null, 'role' => self::ROLE_UNKNOWN, 'origin' => 'foreign'];
 
         foreach ($info as $field => $value) {
@@ -125,6 +127,9 @@ class TopologyBuilder
                     if ((self::ROLE_RANK[$value] ?? 0) >= (self::ROLE_RANK[$node['role']] ?? 0)) {
                         $node['role'] = $value;
                     }
+                    break;
+                case 'borderRouter':
+                    $node['borderRouter'] = (bool) $value || !empty($node['borderRouter']);
                     break;
                 case 'origin':
                     if ($value === 'matter') {
@@ -150,7 +155,8 @@ class TopologyBuilder
     /**
      * Meldet eine direkte Funkverbindung, gesehen von $from.
      *
-     * @param string $kind     'router' (Router–Router) oder 'child' ($parent ist Elternteil)
+     * @param string $kind     'router' (Router–Router), 'child' ($parent ist Elternteil) oder
+     *                          'range' (nur in Funkreichweite, keine aktive Verbindung)
      * @param array<string, mixed> $metrics lqi (0..3, Empfang bei $from), lqiOut, rssi, lastRssi, age
      */
     public function addLink(string $from, string $to, string $kind, array $metrics, ?string $parent = null): void
@@ -164,6 +170,8 @@ class TopologyBuilder
         if ($kind === 'child') {
             $link['kind'] = 'child';
             $link['parent'] = $parent ?? $link['parent'];
+        } elseif ($kind === 'router' && $link['kind'] === 'range') {
+            $link['kind'] = 'router';
         }
         $link['views'][$from] = array_filter(
             [
@@ -328,7 +336,7 @@ class TopologyBuilder
      */
     private function stats(array $nodes, array $links): array
     {
-        $stats = ['nodes' => count($nodes), 'links' => count($links), 'routers' => 0, 'endDevices' => 0, 'matter' => 0, 'weakLinks' => 0];
+        $stats = ['nodes' => count($nodes), 'links' => count(array_filter($links, static fn(array $l): bool => $l['kind'] !== 'range')), 'routers' => 0, 'endDevices' => 0, 'matter' => 0, 'weakLinks' => 0];
         foreach ($nodes as $node) {
             if (in_array($node['role'], [self::ROLE_ROUTER, self::ROLE_LEADER], true)) {
                 $stats['routers']++;
@@ -340,7 +348,7 @@ class TopologyBuilder
             }
         }
         foreach ($links as $link) {
-            if ($link['lqi'] !== null && $link['lqi'] <= 1) {
+            if ($link['kind'] !== 'range' && $link['lqi'] !== null && $link['lqi'] <= 1) {
                 $stats['weakLinks']++;
             }
         }
