@@ -604,10 +604,7 @@ class MatterThreadMap extends IPSModule
         $builder = new TopologyBuilder($this->aliases());
         $cache = $this->connCache();
         $stored = json_decode($this->ReadAttributeString('NodeList'), true) ?: [];
-        $known = [];
-        foreach ($stored['nodes'] ?? [] as $node) {
-            $known[ConnectionInfo::key((string) $node['name'])] = ['nodeId' => $node['nodeId'], 'label' => $node['label'] ?? '', 'instanceId' => $node['instanceId']];
-        }
+        $known = $stored['nodes'] ?? [];
         // Netzgeräte gelten als veraltet, wenn sie drei Rundläufe lang nicht gelesen wurden (mind. 1 h).
         $thread = array_filter($cache, static fn(array $e): bool => empty($e['nonThread']) && empty($e['sleepy']));
         $cycle = max(1, count($thread)) * max(10, $this->ReadPropertyInteger('PollInterval'));

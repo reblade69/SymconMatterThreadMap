@@ -182,31 +182,95 @@ class ConnectionInfo
     /**
      * Alle zwischengespeicherten Geräteberichte in den Builder übernehmen.
      *
+     * Die Nachbarliste nennt Geräte nur beim Namen, und mehrere Geräte können gleich heißen
+     * (z. B. elf „Aqara Wall Outlet H2 UK“). Ein Name wird deshalb so aufgelöst:
+     * eindeutig → dieses Gerät; mehrdeutig → das gleichnamige Gerät, das umgekehrt den Fragenden
+     * als Nachbarn meldet (bei mehreren das mit dem ähnlichsten Signal); sonst bleibt ein
+     * Sammelknoten „Name (mehrdeutig)“.
+     *
      * @param list<array<string, mixed>> $entries je Gerät: nodeId, name (Name im Konfigurator), label (Anzeigename),
      *                                            instanceId, product, vendor, sleepy, updated, info (parse()), error
-     * @param array<string, array<string, mixed>> $known bekannte Matter-Geräte (key() => nodeId, label, instanceId),
-     *                                                   damit noch nicht abgefragte Nachbarn als Symcon-Gerät erscheinen
+     * @param list<array<string, mixed>> $known   alle Geräte des Konfigurators (nodeId, name, label, instanceId),
+     *                                            damit noch nicht gelesene Nachbarn als Symcon-Gerät erscheinen
      */
     public static function ingest(TopologyBuilder $builder, array $entries, int $staleAfter = 0, ?int $now = null, array $known = []): void
     {
         $now ??= time();
-        $neighborInfo = static function (string $key, string $name, string $role) use ($known): array {
-            $info = ['key' => $key, 'name' => $name, 'role' => $role];
-            if (isset($known[$key])) {
-                $info['origin'] = 'matter';
-                $info['name'] = ($known[$key]['label'] ?? '') !== '' ? $known[$key]['label'] : $name;
-                $info['matterName'] = $name;
-                $info['nodeId'] = $known[$key]['nodeId'] ?? null;
-                $info['instanceId'] = $known[$key]['instanceId'] ?? null;
+        $entries = array_values(array_filter($entries, static fn(array $e): bool => ($e['info'] ?? null) !== null && self::isThread($e['info'])));
+
+        // Gerätekatalog: Name → Kandidaten
+        $catalog = [];
+        foreach ($known as $node) {
+            $catalog[(int) $node['nodeId']] = ['nodeId' => (int) $node['nodeId'], 'name' => (string) $node['name'], 'label' => (string) ($node['label'] ?? ''), 'instanceId' => $node['instanceId'] ?? null];
+        }
+        foreach ($entries as $entry) {
+            $catalog[(int) $entry['nodeId']] = ['nodeId' => (int) $entry['nodeId'], 'name' => (string) $entry['name'], 'label' => (string) ($entry['label'] ?? ''), 'instanceId' => $entry['instanceId'] ?? null];
+        }
+        $byName = [];
+        foreach ($catalog as $node) {
+            $byName[self::key($node['name'])][] = $node['nodeId'];
+        }
+        $reports = [];
+        foreach ($entries as $entry) {
+            $reports[(int) $entry['nodeId']] = $entry;
+        }
+
+        /** Nachbarname aus Sicht von $viewer auflösen: nodeId oder null */
+        $resolve = static function (string $name, array $viewer, ?int $rssi) use ($byName, $reports): ?int {
+            $candidates = $byName[self::key($name)] ?? [];
+            if (count($candidates) === 1) {
+                return $candidates[0];
+            }
+            $viewerKey = self::key((string) $viewer['name']);
+            $best = null;
+            $bestDiff = PHP_INT_MAX;
+            foreach ($candidates as $candidate) {
+                if ($candidate === (int) $viewer['nodeId'] || !isset($reports[$candidate])) {
+                    continue;
+                }
+                foreach ($reports[$candidate]['info']['neighbors'] ?? [] as $back) {
+                    if (self::key($back['name']) !== $viewerKey) {
+                        continue;
+                    }
+                    $diff = $rssi !== null && $back['rssi'] !== null ? abs($rssi - $back['rssi']) : 50;
+                    if ($diff < $bestDiff) {
+                        $best = $candidate;
+                        $bestDiff = $diff;
+                    }
+                }
+                if (self::key((string) ($reports[$candidate]['info']['parent'] ?? '')) === $viewerKey && $bestDiff > 0 && $best === null) {
+                    $best = $candidate;
+                    $bestDiff = 40;
+                }
             }
 
-            return $info;
+            return $best;
         };
-        foreach ($entries as $entry) {
-            $info = $entry['info'] ?? null;
-            if ($info === null || !self::isThread($info)) {
-                continue;
+
+        $nodeInfo = static function (int $nodeId) use ($catalog): array {
+            $node = $catalog[$nodeId];
+
+            return [
+                'key'        => 'node:' . $nodeId,
+                'origin'     => 'matter',
+                'name'       => $node['label'] !== '' ? $node['label'] : $node['name'],
+                'matterName' => $node['name'],
+                'nodeId'     => $nodeId,
+                'instanceId' => $node['instanceId'],
+            ];
+        };
+        $refInfo = static function (string $name, array $viewer, ?int $rssi, string $role) use ($resolve, $nodeInfo, $byName): array {
+            $nodeId = $resolve($name, $viewer, $rssi);
+            if ($nodeId !== null) {
+                return $nodeInfo($nodeId) + ['role' => $role];
             }
+            $ambiguous = count($byName[self::key($name)] ?? []) > 1;
+
+            return ['key' => self::key($name), 'name' => $name . ($ambiguous ? ' (mehrdeutig)' : ''), 'role' => $role, 'origin' => $ambiguous ? 'matter' : null];
+        };
+
+        foreach ($entries as $entry) {
+            $info = $entry['info'];
             $builder->setNetwork(['name' => $info['network'] ?? null, 'channel' => $info['channel'] ?? null]);
             $role = $info['role'] ?? TopologyBuilder::ROLE_UNKNOWN;
             if ($role === TopologyBuilder::ROLE_UNKNOWN && !empty($entry['sleepy'])) {
@@ -214,46 +278,42 @@ class ConnectionInfo
             }
             $updated = isset($entry['updated']) ? (int) $entry['updated'] : null;
             $self = $builder->addNode(null, [
-                'key'           => self::key((string) $entry['name']),
-                'origin'        => 'matter',
                 'authoritative' => true,
-                'name'          => ($entry['label'] ?? '') !== '' ? $entry['label'] : $entry['name'],
-                'matterName'    => $entry['name'],
                 'product'       => $entry['product'] ?? null,
                 'vendor'        => $entry['vendor'] ?? null,
-                'nodeId'        => $entry['nodeId'] ?? null,
-                'instanceId'    => $entry['instanceId'] ?? null,
                 'role'          => $role,
                 'sleepy'        => $role === TopologyBuilder::ROLE_SLEEPY ? true : null,
                 'updated'       => $updated,
                 'stale'         => $staleAfter > 0 && $updated !== null && $now - $updated > $staleAfter ? true : null,
                 'error'         => $entry['error'] ?? null,
                 'hint'          => $info['hint'] ?? null,
-            ]);
+            ] + $nodeInfo((int) $entry['nodeId']));
             if ($self === null) {
                 continue;
             }
             $selfIsRouter = in_array($role, [TopologyBuilder::ROLE_ROUTER, TopologyBuilder::ROLE_LEADER], true);
 
+            $parentRssi = null;
+            foreach ($info['neighbors'] ?? [] as $neighbor) {
+                if (($info['parent'] ?? null) !== null && self::key($neighbor['name']) === self::key($info['parent'])) {
+                    $parentRssi = $neighbor['rssi'];
+                }
+            }
             $parentKey = null;
             if (($info['parent'] ?? null) !== null) {
-                $parentKey = $builder->addNode(null, $neighborInfo(self::key($info['parent']), $info['parent'], TopologyBuilder::ROLE_ROUTER) + [
+                $parentKey = $builder->addNode(null, $refInfo($info['parent'], $entry, $parentRssi, TopologyBuilder::ROLE_ROUTER) + [
                     'borderRouter' => !empty($info['parentIsBorderRouter']) ? true : null,
                 ]);
             }
 
             foreach ($info['neighbors'] ?? [] as $neighbor) {
-                $otherKey = self::key($neighbor['name']);
-                if ($otherKey === $self) {
-                    continue;
-                }
                 $relation = $neighbor['relation'];
-                $nRole = TopologyBuilder::ROLE_UNKNOWN;
-                if ($relation === 'parent' || ($otherKey === $parentKey)) {
-                    $nRole = TopologyBuilder::ROLE_ROUTER;
-                }
-                $other = $builder->addNode(null, $neighborInfo($otherKey, $neighbor['name'], $nRole));
-                if ($other === null) {
+                $isParentName = ($info['parent'] ?? null) !== null && self::key($neighbor['name']) === self::key($info['parent']);
+                $nRole = $relation === 'parent' || $isParentName ? TopologyBuilder::ROLE_ROUTER : TopologyBuilder::ROLE_UNKNOWN;
+                $other = $isParentName && $parentKey !== null
+                    ? $parentKey
+                    : $builder->addNode(null, $refInfo($neighbor['name'], $entry, $neighbor['rssi'], $nRole));
+                if ($other === null || $other === $self) {
                     continue;
                 }
                 $metrics = ['lqi' => $neighbor['lqi'], 'rssi' => $neighbor['rssi']];
@@ -269,7 +329,7 @@ class ConnectionInfo
                     $builder->addLink($self, $other, 'range', $metrics);
                 }
             }
-            if ($parentKey !== null && !$selfIsRouter) {
+            if ($parentKey !== null && !$selfIsRouter && $parentKey !== $self) {
                 $builder->addLink($self, $parentKey, 'child', [], $parentKey);
             }
         }

@@ -99,26 +99,45 @@ check(ConnectionInfo::quality('Keine Verbindung') === 0 && ConnectionInfo::quali
 $router = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Rolle', 'Value' => 'Router']],
     'ConnectionNeighborList' => [['Device' => 'Aqara HubM100 #BA4F', 'Quality' => 'Gut', 'Signal' => '-70 dBm', 'Type' => 'Verbindet dieses Gerät mit dem Netzwerk']]]);
 
+$plugA = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Rolle', 'Value' => 'Router']],
+    'ConnectionNeighborList' => [['Device' => 'Radiator Thermostat W600', 'Quality' => 'Sehr gut', 'Signal' => '-45 dBm', 'Type' => 'Ist über dieses Gerät verbunden'],
+                                 ['Device' => 'Aqara HubM100 #BA4F', 'Quality' => 'Gut', 'Signal' => '-70 dBm', 'Type' => 'Verbindet dieses Gerät mit dem Netzwerk']]]);
+$plugB = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Rolle', 'Value' => 'Router']],
+    'ConnectionNeighborList' => [['Device' => 'Aqara HubM100 #5C18', 'Quality' => 'Gut', 'Signal' => '-60 dBm', 'Type' => 'Verbindet dieses Gerät mit dem Netzwerk']]]);
+$known = [
+    ['nodeId' => 141, 'name' => 'Aqara Wall Outlet H2 UK', 'label' => 'Outdoor Plug _7_ Teich', 'instanceId' => 54712],
+    ['nodeId' => 140, 'name' => 'Aqara Wall Outlet H2 UK', 'label' => 'Outdoor Plug _5_', 'instanceId' => 34866],
+    ['nodeId' => 139, 'name' => 'Aqara Wall Outlet H2 UK', 'label' => 'Indoor Plug _2_', 'instanceId' => 33779],
+    ['nodeId' => 15, 'name' => 'Radiator Thermostat W600', 'label' => 'Radiator Thermostat Keller', 'instanceId' => 1],
+    ['nodeId' => 30, 'name' => 'Aqara Dimmer Switch', 'label' => 'Dimmer Flur', 'instanceId' => 2],
+];
 $b = new TopologyBuilder();
 ConnectionInfo::ingest($b, [
-    ['nodeId' => 141, 'name' => 'Outdoor Plug 7', 'label' => 'Outdoor Plug _7_ Teich', 'instanceId' => 54712, 'updated' => 1000, 'info' => $i7],
-    ['nodeId' => 15, 'name' => 'Radiator Thermostat W600', 'label' => '', 'updated' => 1000, 'info' => $w600],
-    ['nodeId' => 30, 'name' => 'Aqara Dimmer Switch', 'label' => 'Dimmer Flur', 'updated' => 1000, 'info' => $router],
+    ['nodeId' => 141, 'name' => 'Aqara Wall Outlet H2 UK', 'label' => 'Outdoor Plug _7_ Teich', 'instanceId' => 54712, 'updated' => 1000, 'info' => $i7],
+    ['nodeId' => 15, 'name' => 'Radiator Thermostat W600', 'label' => 'Radiator Thermostat Keller', 'updated' => 1000, 'info' => $w600],
+    ['nodeId' => 140, 'name' => 'Aqara Wall Outlet H2 UK', 'label' => 'Outdoor Plug _5_', 'updated' => 1000, 'info' => $plugA],
+    ['nodeId' => 139, 'name' => 'Aqara Wall Outlet H2 UK', 'label' => 'Indoor Plug _2_', 'updated' => 1000, 'info' => $plugB],
     ['nodeId' => 99, 'name' => 'Kamera WLAN', 'updated' => 1000, 'info' => ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Verbindungstyp', 'Value' => 'WLAN']]])],
-], 0, 2000, [ConnectionInfo::key('Aqara Wall Outlet H2 UK') => ['nodeId' => 7, 'label' => 'Steckdose Bad', 'instanceId' => 111]]);
+], 0, 2000, $known);
 $s = $b->build();
 $byName = array_column($s['nodes'], null, 'name');
-check(isset($byName['Outdoor Plug _7_ Teich'], $byName['Aqara HubM100 #BA4F'], $byName['Steckdose Bad'], $byName['Dimmer Flur']) && !isset($byName['Kamera WLAN']), 'ingest nodes ' . json_encode(array_keys($byName)));
+check(isset($byName['Outdoor Plug _7_ Teich'], $byName['Aqara HubM100 #BA4F'], $byName['Outdoor Plug _5_'], $byName['Indoor Plug _2_'], $byName['Dimmer Flur'], $byName['Radiator Thermostat Keller'])
+    && !isset($byName['Kamera WLAN']) && count($s['nodes']) === 7, 'ingest nodes ' . json_encode(array_keys($byName)));
 check(!empty($byName['Aqara HubM100 #BA4F']['borderRouter']) && $byName['Aqara HubM100 #BA4F']['role'] === 'router' && $byName['Aqara HubM100 #BA4F']['origin'] === 'foreign', 'hub BR');
-check($byName['Steckdose Bad']['origin'] === 'matter' && $byName['Steckdose Bad']['nodeId'] === 7, 'known neighbor');
-check($byName['Dimmer Flur']['role'] === 'router' && $byName['Dimmer Flur']['origin'] === 'matter', 'router merged by name');
-$kinds = [];
-foreach ($s['links'] as $l) { $kinds[$l['kind']] = ($kinds[$l['kind']] ?? 0) + 1; }
-check(($kinds['child'] ?? 0) === 2 && ($kinds['range'] ?? 0) === 2 && ($kinds['router'] ?? 0) === 1, 'link kinds ' . json_encode($kinds));
-$parentLink = array_values(array_filter($s['links'], fn($l) => $l['kind'] === 'child' && $l['parent'] === ConnectionInfo::key('Aqara HubM100 #BA4F')));
-check(count($parentLink) === 1 && $parentLink[0]['rssi'] === -82 && $parentLink[0]['lqi'] === 2, 'parent link metrics');
-check($s['stats']['links'] === 3 && $s['network']['name'] === 'AqaraHome-6b39', 'stats without range ' . json_encode($s['stats']));
-check(!empty($byName['Outdoor Plug _7_ Teich']['stale']) === false, 'not stale');
+check($byName['Outdoor Plug _7_ Teich']['role'] === 'end_device', 'plug 7 stays end device');
+check($byName['Dimmer Flur']['origin'] === 'matter' && $byName['Dimmer Flur']['nodeId'] === 30, 'known neighbor');
+$linkOf = function (string $a, string $b) use ($s) { foreach ($s['links'] as $l) { if (($l['source'] === $a && $l['target'] === $b) || ($l['source'] === $b && $l['target'] === $a)) return $l; } return null; };
+$w = $linkOf('node:15', 'node:140');
+check($w !== null && $w['kind'] === 'child' && $w['parent'] === 'node:140' && $w['rssi'] === -46, 'ambiguous parent resolved by back-reference ' . json_encode($w));
+check($linkOf('node:15', 'node:141') === null && $linkOf('node:15', 'node:139') === null, 'no wrong plug');
+$p7 = $linkOf('node:141', ConnectionInfo::key('Aqara HubM100 #BA4F'));
+check($p7 !== null && $p7['kind'] === 'child' && $p7['rssi'] === -82 && $p7['lqi'] === 2, 'parent link metrics');
+check($linkOf('node:141', 'node:30')['kind'] === 'range', 'range link');
+check($s['network']['name'] === 'AqaraHome-6b39', 'network');
+// Mehrdeutiger Name ohne Rückmeldung bleibt Sammelknoten
+$b = new TopologyBuilder();
+ConnectionInfo::ingest($b, [['nodeId' => 15, 'name' => 'Radiator Thermostat W600', 'updated' => 1000, 'info' => $w600]], 0, 2000, $known);
+check(isset(array_column($b->build()['nodes'], null, 'name')['Aqara Wall Outlet H2 UK (mehrdeutig)']), 'ambiguous placeholder');
 $b = new TopologyBuilder();
 ConnectionInfo::ingest($b, [['nodeId' => 141, 'name' => 'P', 'updated' => 1000, 'info' => $i7]], 600, 5000);
 check(!empty(array_column($b->build()['nodes'], null, 'name')['P']['stale']), 'stale');
