@@ -584,7 +584,9 @@ class MatterThreadMap extends IPSModule
     private function snapshotChanges(float $timestamp): array
     {
         try {
-            $changes = json_decode(IPS_GetSnapshotChanges($timestamp), true);
+            // Ist der Zeitstempel älter als der Nachrichtenpuffer, meldet Symcon eine Warnung. Das ist hier erwartet:
+            // snapshotTimestamp() holt dann einen frischen Zeitstempel. Darum die Warnung unterdrücken.
+            $changes = json_decode((string) @IPS_GetSnapshotChanges($timestamp), true);
         } catch (Throwable $e) {
             return [[], $timestamp, false];
         }
