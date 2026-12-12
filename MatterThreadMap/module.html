@@ -28,6 +28,7 @@
   .mtm-link.range { stroke-dasharray: 1 5; opacity: .45; }
   .mtm-node { cursor: pointer; transition: opacity .15s; }
   .mtm-node text { font-size: 11px; fill: currentColor; paint-order: stroke; stroke: var(--mtm-bg, transparent); stroke-width: 3px; }
+  .mtm-node text.oid { font-size: 9px; opacity: .6; }
   .mtm-node .badge { font-size: 8px; font-weight: 700; fill: #fff; stroke: none; }
   .mtm-lbl rect { fill: var(--mtm-bg, #fff); opacity: .9; }
   .mtm-lbl text { font-size: 9.5px; fill: currentColor; }
@@ -285,8 +286,13 @@
         el('circle', { cx: -role.r + 1, cy: -role.r + 1, r: 4.5, fill: 'var(--bad)' }, g);
       }
       const t = el('text', { y: role.r + 13, 'text-anchor': 'middle' }, g);
-      t.textContent = n.name.length > 26 ? n.name.slice(0, 25) + '…' : n.name;
+      t.textContent = n.name.length > 32 ? n.name.slice(0, 31) + '…' : n.name;
       if (foreign) t.setAttribute('font-style', 'italic');
+      if (n.instanceId) {
+        // Symcon-Objekt-ID unter dem Namen, damit gleichnamige Geräte unterscheidbar sind.
+        const id = el('text', { class: 'oid', y: role.r + 24, 'text-anchor': 'middle' }, g);
+        id.textContent = '#' + n.instanceId;
+      }
       n.el = g;
       g.style.display = vis.has(n) ? '' : 'none';
       g.addEventListener('pointerenter', () => { state.hover = n.id; highlight(); });
@@ -365,7 +371,6 @@
       n.nodeId !== undefined && n.nodeId !== null ? ['Node-ID', n.nodeId] : null,
       n.instanceId ? ['Instanz', '#' + n.instanceId] : null,
       n.updated ? ['Gelesen', ago(n.updated) + (n.stale ? ' (veraltet)' : '')] : null,
-      n.matterName && n.matterName !== n.name ? ['Name in Matter', n.matterName] : null,
       n.rloc ? ['RLOC16', n.rloc] : null,
       n.routerId !== null && n.routerId !== undefined ? ['Router-ID', n.routerId] : null,
       n.ext ? ['Ext. Adresse', n.ext] : null,

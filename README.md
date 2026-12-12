@@ -141,6 +141,9 @@ php tests/ModuleTest.php                                            # Modul gege
 
 ## Änderungshistorie
 
+### 0.2.1
+- Knoten zeigen den Namen aus Symcon und darunter die Objekt-ID (z. B. #29823). Der Originalname aus Matter wird nicht mehr angezeigt.
+
 ### 0.2
 - **Live-Daten aus Symcon Matter:** neue Datenquelle über „Verbindung analysieren“ des Matter Konfigurators, ganz ohne Lesefunktion.
 - Rundlauf: ein Gerät pro Takt (Standard 30 s), Batteriegeräte alle 6 h (einstellbar, 0 = nie), Geräte ohne Thread einmal am Tag.
