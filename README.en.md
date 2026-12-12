@@ -142,6 +142,10 @@ php tests/ModuleTest.php                                            # module aga
 
 ## Changelog
 
+### 0.2.2
+- Children are detected: Symcon reports them as "Nutzt dieses Gerät als Router" (uses this device as router). Previously they only showed as "in range".
+- Parents that share a name (e.g. many "Aqara Wall Outlet H2 UK") are matched by the plug's child report instead of the name alone. A placeholder "Name (?)" only remains while no plug reports the device as its child.
+
 ### 0.2.1
 - Nodes show the Symcon name with the object ID below it (e.g. #29823). The original Matter name is no longer shown. Preview images updated.
 

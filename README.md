@@ -142,6 +142,10 @@ php tests/ModuleTest.php                                            # Modul gege
 
 ## Änderungshistorie
 
+### 0.2.2
+- Kinder werden erkannt: Symcon meldet sie als „Nutzt dieses Gerät als Router“. Bisher erschienen sie nur als „In Reichweite“.
+- Gleichnamige Elterngeräte (z. B. viele „Aqara Wall Outlet H2 UK“) werden über die Kind-Meldung der Steckdose zugeordnet statt nur über den Namen. Ein Platzhalter „Name (?)“ bleibt nur, solange keine Steckdose das Gerät als Kind meldet.
+
 ### 0.2.1
 - Knoten zeigen den Namen aus Symcon und darunter die Objekt-ID (z. B. #29823). Der Originalname aus Matter wird nicht mehr angezeigt. Vorschaubilder aktualisiert.
 

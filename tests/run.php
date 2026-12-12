@@ -100,7 +100,7 @@ $router = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Roll
     'ConnectionNeighborList' => [['Device' => 'Aqara HubM100 #BA4F', 'Quality' => 'Gut', 'Signal' => '-70 dBm', 'Type' => 'Verbindet dieses Gerät mit dem Netzwerk']]]);
 
 $plugA = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Rolle', 'Value' => 'Router']],
-    'ConnectionNeighborList' => [['Device' => 'Radiator Thermostat W600', 'Quality' => 'Sehr gut', 'Signal' => '-45 dBm', 'Type' => 'Ist über dieses Gerät verbunden'],
+    'ConnectionNeighborList' => [['Device' => 'Radiator Thermostat W600', 'Quality' => 'Sehr gut', 'Signal' => '-45 dBm', 'Type' => 'Nutzt dieses Gerät als Router'],
                                  ['Device' => 'Aqara HubM100 #BA4F', 'Quality' => 'Gut', 'Signal' => '-70 dBm', 'Type' => 'Verbindet dieses Gerät mit dem Netzwerk']]]);
 $plugB = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Rolle', 'Value' => 'Router']],
     'ConnectionNeighborList' => [['Device' => 'Aqara HubM100 #5C18', 'Quality' => 'Gut', 'Signal' => '-60 dBm', 'Type' => 'Verbindet dieses Gerät mit dem Netzwerk']]]);
@@ -141,6 +141,30 @@ check(isset(array_column($b->build()['nodes'], null, 'id')[ConnectionInfo::key('
 $b = new TopologyBuilder();
 ConnectionInfo::ingest($b, [['nodeId' => 141, 'name' => 'P', 'updated' => 1000, 'info' => $i7]], 600, 5000);
 check(!empty(array_column($b->build()['nodes'], null, 'name')['P']['stale']), 'stale');
+
+// Echte Symcon-Texte: „Nutzt dieses Gerät als Router“ ist ein Kind
+check(ConnectionInfo::relation('Nutzt dieses Gerät als Router') === 'child' && ConnectionInfo::relation('Benachbarter Router') === 'neighbor'
+    && ConnectionInfo::relation('Verbindet dieses Gerät mit dem Netzwerk') === 'parent', 'relation texts');
+// Mehrdeutiges Elternteil: die Steckdose, die den Sensor als Kind meldet, gewinnt gegen eine, die ihn nur als Nachbarn sieht
+$sensor = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Rolle', 'Value' => 'Batteriebetriebenes Gerät']],
+    'ConnectionPathHint' => 'Das Gerät ist über "Aqara Wall Outlet H2 UK" verbunden, welches die Daten an einen Border Router weiterleitet.',
+    'ConnectionNeighborList' => [['Device' => 'Aqara Wall Outlet H2 UK', 'Quality' => 'Sehr gut', 'Signal' => '-59 dBm', 'Type' => 'Verbindet dieses Gerät mit dem Netzwerk']]]);
+$near = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Rolle', 'Value' => 'Router']],
+    'ConnectionNeighborList' => [['Device' => 'Aqara Door and Window Sensor P2', 'Quality' => 'Sehr gut', 'Signal' => '-59 dBm', 'Type' => 'Benachbarter Router']]]);
+$real = ConnectionInfo::parse(['ConnectionDetailList' => [['Property' => 'Rolle', 'Value' => 'Router']],
+    'ConnectionNeighborList' => [['Device' => 'Aqara Door and Window Sensor P2', 'Quality' => 'Sehr gut', 'Signal' => '-70 dBm', 'Type' => 'Nutzt dieses Gerät als Router']]]);
+$b = new TopologyBuilder();
+ConnectionInfo::ingest($b, [
+    ['nodeId' => 75, 'name' => 'Aqara Door and Window Sensor P2', 'label' => '2_Aqara Door and Window Sensor P2', 'updated' => 1000, 'info' => $sensor],
+    ['nodeId' => 143, 'name' => 'Aqara Wall Outlet H2 UK', 'label' => 'Outdoor Plug _3_', 'updated' => 1000, 'info' => $near],
+    ['nodeId' => 97, 'name' => 'Aqara Wall Outlet H2 UK', 'label' => 'Outdoor Plug _2_', 'updated' => 1000, 'info' => $real],
+], 0, 2000, [['nodeId' => 72, 'name' => 'Aqara Door and Window Sensor P2', 'label' => '4_Sensor']]);
+$s = $b->build();
+$linkOf = function (string $a, string $c) use ($s) { foreach ($s['links'] as $l) { if (($l['source'] === $a && $l['target'] === $c) || ($l['source'] === $c && $l['target'] === $a)) return $l; } return null; };
+$l = $linkOf('node:75', 'node:97');
+check($l !== null && $l['kind'] === 'child' && $l['parent'] === 'node:97', 'parent via child report ' . json_encode($l));
+check(($linkOf('node:75', 'node:143')['kind'] ?? null) !== 'child', 'neighbor-only plug is not parent');
+check(!isset(array_column($s['nodes'], null, 'id')[ConnectionInfo::key('Aqara Wall Outlet H2 UK') . '@75']), 'no placeholder when resolvable');
 
 echo "$total Prüfungen, $fails Fehler\n";
 exit($fails ? 1 : 0);
