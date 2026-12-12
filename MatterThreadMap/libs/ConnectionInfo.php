@@ -172,7 +172,9 @@ class ConnectionInfo
         if (str_contains($t, 'verbindet dieses') || str_contains($t, 'connects this')) {
             return 'parent';
         }
-        if (str_contains($t, 'über dieses') || str_contains($t, 'through this') || str_contains($t, 'via this') || str_contains($t, 'kind') || str_contains($t, 'child')) {
+        // Symcon meldet Kinder als „Nutzt dieses Gerät als Router“
+        if (str_contains($t, 'nutzt dieses') || str_contains($t, 'uses this') || str_contains($t, 'über dieses') || str_contains($t, 'through this')
+            || str_contains($t, 'via this') || str_contains($t, 'kind') || str_contains($t, 'child')) {
             return 'child';
         }
 
@@ -216,7 +218,8 @@ class ConnectionInfo
         }
 
         /** Nachbarname aus Sicht von $viewer auflösen: nodeId oder null */
-        $resolve = static function (string $name, array $viewer, ?int $rssi) use ($byName, $reports): ?int {
+        // $as: Rolle des gesuchten Geräts aus Sicht des Fragenden (parent, child oder neighbor)
+        $resolve = static function (string $name, array $viewer, ?int $rssi, string $as = 'neighbor') use ($byName, $reports): ?int {
             $candidates = $byName[self::key($name)] ?? [];
             if (count($candidates) === 1) {
                 return $candidates[0];
@@ -233,14 +236,22 @@ class ConnectionInfo
                         continue;
                     }
                     $diff = $rssi !== null && $back['rssi'] !== null ? abs($rssi - $back['rssi']) : 50;
+                    // Passt die Beziehung (Elternteil ↔ Kind), zählt die Rückmeldung deutlich mehr.
+                    if (($as === 'parent' && $back['relation'] === 'child') || ($as === 'child' && $back['relation'] === 'parent')) {
+                        $diff -= 100;
+                    }
                     if ($diff < $bestDiff) {
                         $best = $candidate;
                         $bestDiff = $diff;
                     }
                 }
-                if (self::key((string) ($reports[$candidate]['info']['parent'] ?? '')) === $viewerKey && $bestDiff > 0 && $best === null) {
-                    $best = $candidate;
-                    $bestDiff = 40;
+                // Der Kandidat nennt den Fragenden als sein Elternteil
+                if (self::key((string) ($reports[$candidate]['info']['parent'] ?? '')) === $viewerKey) {
+                    $diff = $as === 'child' ? -90 : 40;
+                    if ($diff < $bestDiff) {
+                        $best = $candidate;
+                        $bestDiff = $diff;
+                    }
                 }
             }
 
@@ -259,8 +270,8 @@ class ConnectionInfo
                 'instanceId' => $node['instanceId'],
             ];
         };
-        $refInfo = static function (string $name, array $viewer, ?int $rssi, string $role) use ($resolve, $nodeInfo, $byName): array {
-            $nodeId = $resolve($name, $viewer, $rssi);
+        $refInfo = static function (string $name, array $viewer, ?int $rssi, string $role, string $as = 'neighbor') use ($resolve, $nodeInfo, $byName): array {
+            $nodeId = $resolve($name, $viewer, $rssi, $as);
             if ($nodeId !== null) {
                 return $nodeInfo($nodeId) + ['role' => $role];
             }
@@ -305,7 +316,7 @@ class ConnectionInfo
             }
             $parentKey = null;
             if (($info['parent'] ?? null) !== null) {
-                $parentKey = $builder->addNode(null, $refInfo($info['parent'], $entry, $parentRssi, TopologyBuilder::ROLE_ROUTER) + [
+                $parentKey = $builder->addNode(null, $refInfo($info['parent'], $entry, $parentRssi, TopologyBuilder::ROLE_ROUTER, 'parent') + [
                     'borderRouter' => !empty($info['parentIsBorderRouter']) ? true : null,
                 ]);
             }
@@ -316,7 +327,7 @@ class ConnectionInfo
                 $nRole = $relation === 'parent' || $isParentName ? TopologyBuilder::ROLE_ROUTER : TopologyBuilder::ROLE_UNKNOWN;
                 $other = $isParentName && $parentKey !== null
                     ? $parentKey
-                    : $builder->addNode(null, $refInfo($neighbor['name'], $entry, $neighbor['rssi'], $nRole));
+                    : $builder->addNode(null, $refInfo($neighbor['name'], $entry, $neighbor['rssi'], $nRole, $isParentName ? 'parent' : $relation));
                 if ($other === null || $other === $self) {
                     continue;
                 }
