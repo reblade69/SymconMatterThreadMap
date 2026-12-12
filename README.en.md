@@ -141,6 +141,9 @@ php tests/ModuleTest.php                                            # module aga
 
 ## Changelog
 
+### 0.2.1
+- Nodes show the Symcon name with the object ID below it (e.g. #29823). The original Matter name is no longer shown.
+
 ### 0.2
 - **Live data from Symcon Matter:** new data source via "Analyze connection" of the Matter configurator, no read function needed.
 - Round robin: one device per cycle (default 30 s), battery devices every 6 h (configurable, 0 = never), non-Thread devices once a day.
