@@ -33,11 +33,12 @@ tile visualization – modelled on the network map of Zigbee2MQTT.
 
 ## Features
 
+- **Labels with Symcon names:** every node shows the name of its Symcon instance with the object ID below it (e.g. `#29823`), so devices with the same name can be told apart.
 - **Nodes by Thread role:** leader (hexagon), router, REED (router-eligible), end device, sleepy end device (dashed).
 - **Border routers** carry a "BR" badge. Foreign nodes (HomePod, DIRIGERA, Nest …) are shown in italics and hollow.
 - **Links coloured by link quality** (LQI 0–3): router links solid, parent–child links dashed.
 - **Interaction:** zoom (mouse wheel / pinch), pan, drag nodes. Double-click releases pinned nodes.
-- **Details on click:** role, RLOC16, router ID, extended address, node ID and every link with LQI and RSSI.
+- **Details on click:** role, instance ID, time of the last query, RLOC16, router ID, extended address, node ID and every link with LQI and RSSI.
 - **Toggles** for end devices and LQI/RSSI labels, **Refresh** button right in the tile.
 - **Header** with network name, channel, PAN ID, number of routers/end devices and weak links.
 - **Automatic refresh** at a configurable interval.
@@ -142,7 +143,7 @@ php tests/ModuleTest.php                                            # module aga
 ## Changelog
 
 ### 0.2.1
-- Nodes show the Symcon name with the object ID below it (e.g. #29823). The original Matter name is no longer shown.
+- Nodes show the Symcon name with the object ID below it (e.g. #29823). The original Matter name is no longer shown. Preview images updated.
 
 ### 0.2
 - **Live data from Symcon Matter:** new data source via "Analyze connection" of the Matter configurator, no read function needed.
