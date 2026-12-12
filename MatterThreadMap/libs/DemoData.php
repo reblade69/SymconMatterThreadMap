@@ -76,7 +76,7 @@ class DemoData
                 'name'           => $name,
                 'product'        => $role >= 4 ? 'Smart Plug' : 'Sensor',
                 'vendor'         => 'Demo',
-                'instanceId'     => 0,
+                'instanceId'     => 10000 + $nodeId * 1013, // erfundene Objekt-IDs für die Beschriftung
                 'ext'            => base64_encode((string) hex2bin($ext)),
                 'role'           => $role,
                 'sleepy'         => $role === 2,

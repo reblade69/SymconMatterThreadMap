@@ -33,11 +33,12 @@ Kachel-Visualisierung zeigt – angelehnt an die Netzwerkkarte von Zigbee2MQTT.
 
 ## Funktionsumfang
 
+- **Beschriftung mit Symcon-Namen:** Jeder Knoten zeigt den Namen der Instanz aus Symcon und darunter die Objekt-ID (z. B. `#29823`), so sind auch gleichnamige Geräte unterscheidbar.
 - **Knoten nach Thread-Rolle:** Leader (Sechseck), Router, REED (routerfähig), Endgerät, schlafendes Endgerät (gestrichelt).
 - **Border Router** mit „BR“-Markierung. Fremde Knoten (HomePod, DIRIGERA, Nest …) erscheinen kursiv und hohl.
 - **Verbindungen nach Linkqualität** (LQI 0–3) eingefärbt: Router-Links durchgezogen, Eltern–Kind gestrichelt.
 - **Bedienung:** Zoomen (Mausrad / zwei Finger), Verschieben, Knoten ziehen. Doppelklick löst festgehaltene Knoten.
-- **Details per Klick:** Rolle, RLOC16, Router-ID, Extended Address, Node-ID und alle Verbindungen mit LQI und RSSI.
+- **Details per Klick:** Rolle, Instanz-ID, Zeitpunkt der letzten Abfrage, RLOC16, Router-ID, Extended Address, Node-ID und alle Verbindungen mit LQI und RSSI.
 - **Schalter** für Endgeräte und LQI/RSSI-Beschriftung, Knopf **Aktualisieren** direkt in der Kachel.
 - **Kopfzeile** mit Netzname, Kanal, PAN-ID, Anzahl Router/Endgeräte und schwacher Verbindungen.
 - **Automatische Aktualisierung** in einstellbarem Intervall.
@@ -142,7 +143,7 @@ php tests/ModuleTest.php                                            # Modul gege
 ## Änderungshistorie
 
 ### 0.2.1
-- Knoten zeigen den Namen aus Symcon und darunter die Objekt-ID (z. B. #29823). Der Originalname aus Matter wird nicht mehr angezeigt.
+- Knoten zeigen den Namen aus Symcon und darunter die Objekt-ID (z. B. #29823). Der Originalname aus Matter wird nicht mehr angezeigt. Vorschaubilder aktualisiert.
 
 ### 0.2
 - **Live-Daten aus Symcon Matter:** neue Datenquelle über „Verbindung analysieren“ des Matter Konfigurators, ganz ohne Lesefunktion.
