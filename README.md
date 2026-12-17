@@ -1,4 +1,4 @@
-# Matter Thread Map
+# SymconMatterThreadMap
 
 **Deutsch** | [English](README.en.md)
 
