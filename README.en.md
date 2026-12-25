@@ -54,6 +54,8 @@ tile visualization – modelled on the network map of Zigbee2MQTT.
 
 ## Installation
 
+> **Important:** Back up your Symcon system before installing.
+
 ### Via Module Control (recommended)
 
 1. In the Symcon console, open **Core Instances → Module Control**.

@@ -54,6 +54,8 @@ Kachel-Visualisierung zeigt – angelehnt an die Netzwerkkarte von Zigbee2MQTT.
 
 ## Installation
 
+> **Wichtig:** Vor der Installation ein Backup des Symcon-Systems anlegen.
+
 ### Über Module Control (empfohlen)
 
 1. In der Symcon-Konsole **Kern-Instanzen → Module Control** öffnen.
