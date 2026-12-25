@@ -1,5 +1,8 @@
 # SymconMatterThreadMap
 
+> [!CAUTION]
+> **Always back up your Symcon system before installing!**
+
 [Deutsch](README.md) | **English**
 
 > [!NOTE]
